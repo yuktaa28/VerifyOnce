@@ -120,9 +120,12 @@ const IST_PARTS = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h12",
 });
 
-function istParts(date: Date): Record<string, string> {
+export function istParts(date: Date): Record<string, string> {
   return Object.fromEntries(IST_PARTS.formatToParts(date).map((p) => [p.type, p.value]));
 }
+
+/** Language-file keys for the month abbreviations, January first. */
+export const MONTH_NUMBERS_TO_KEYS = Array.from({ length: 12 }, (_, i) => `date.month.${i + 1}`);
 
 /** API timestamps are UTC; some carry no zone marker. Returns e.g. "28 Nov 2026, 4:37 pm IST". */
 export function formatTime(value: string | null | undefined): string {

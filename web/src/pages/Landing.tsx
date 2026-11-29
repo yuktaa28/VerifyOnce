@@ -1,71 +1,62 @@
-import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { PORTAL } from "../components/Layout";
-import { formatDate } from "../format";
+import { usePageTitle } from "../components/Layout";
 import { Icon, type IconName } from "../components/ui";
+import { T, TranslationNote } from "../i18n";
+import { useLabels } from "../labels";
 
-const SERVICES: { to: string; title: string; body: string; icon: IconName }[] = [
-  { to: "/citizen/apply", title: "Check eligibility and apply", body: "See every rule checked against your verified documents and apply in one step.", icon: "check" },
-  { to: "/citizen/upload", title: "Upload documents once", body: "Identity card, income certificate and marksheet. PNG or JPG, up to 3 MB.", icon: "upload" },
-  { to: "/citizen/track", title: "Track your application", body: "See the status and the decision record for each scheme you applied to.", icon: "clock" },
-  { to: "/console", title: "Officer review", body: "For officers: review uncertain cases and record decisions with reasons.", icon: "person" },
+const SERVICES: { to: string; key: string; icon: IconName }[] = [
+  { to: "/citizen/apply", key: "apply", icon: "check" },
+  { to: "/citizen/upload", key: "upload", icon: "upload" },
+  { to: "/citizen/track", key: "track", icon: "clock" },
+  { to: "/console", key: "officer", icon: "person" },
 ];
 
 const NOTICES = [
-  { date: "2026-11-28", title: "Demo notice: every profile, document and scheme on this portal is fictional.", tag: "Notice" },
-  { date: "2026-11-27", title: "Merit Book Grant (demo scheme) is open: marks of at least 75% and family income up to ₹5,00,000.", tag: "Scheme update" },
-  { date: "2026-11-26", title: "Scholarship and Fee Waiver (demo) rulesets 2026.2: date of birth now counts as identity evidence.", tag: "Scheme update" },
-  { date: "2026-11-25", title: "Scheduled reset: the demo database is reset before each presentation.", tag: "Maintenance" },
-];
-
-const STEPS = [
-  { n: "1", title: "Upload once", body: "The image quality is measured, then a model reads each field into a fixed form. Nothing is guessed." },
-  { n: "2", title: "Verify the facts", body: "Validators, confidence checks and cross-document comparison decide which facts are verified." },
-  { n: "3", title: "Reuse everywhere", body: "Every scheme checks the same verified facts against versioned rules. Uncertain cases go to an officer." },
+  { date: "2026-11-28", key: "home.notice.1", tag: "home.noticeTag.notice" },
+  { date: "2026-11-27", key: "home.notice.2", tag: "home.noticeTag.scheme" },
+  { date: "2026-11-26", key: "home.notice.3", tag: "home.noticeTag.scheme" },
+  { date: "2026-11-25", key: "home.notice.4", tag: "home.noticeTag.maintenance" },
 ];
 
 const QUICK_LINKS = [
-  { to: "/citizen/apply", label: "Check scheme eligibility" },
-  { to: "/citizen/upload", label: "Upload a document" },
-  { to: "/citizen/track", label: "Track an application" },
-  { to: "/console", label: "Officer review queue" },
-  { to: "/how-it-works", label: "How decisions are made" },
-  { to: "/accessibility", label: "Accessibility statement" },
+  { to: "/citizen/apply", key: "home.quick.apply" },
+  { to: "/citizen/upload", key: "home.quick.upload" },
+  { to: "/citizen/track", key: "home.quick.track" },
+  { to: "/console", key: "home.quick.officer" },
+  { to: "/how-it-works", key: "home.quick.how" },
+  { to: "/accessibility", key: "home.quick.accessibility" },
 ];
 
 const CAN_DO = [
-  { to: "/citizen/apply", text: "Check which schemes you qualify for, and apply with the documents already on file." },
-  { to: "/citizen/upload", text: "Upload your identity card, income certificate and marksheet once, and see what was read." },
-  { to: "/citizen/track", text: "Track each application and read the decision, rule by rule." },
-  { to: "/how-it-works", text: "Learn how decisions are made, and when an officer checks a case." },
+  { to: "/citizen/apply", key: "home.canDo.apply" },
+  { to: "/citizen/upload", key: "home.canDo.upload" },
+  { to: "/citizen/track", key: "home.canDo.track" },
+  { to: "/how-it-works", key: "home.canDo.how" },
 ];
 
 export function Landing() {
-  useEffect(() => {
-    document.title = `Home · ${PORTAL}`;
-  }, []);
+  const { t, date } = useLabels();
+  usePageTitle(t("nav.home"));
 
   return (
     <>
       <div className="border-b border-line bg-band">
         <div className="wrap grid gap-6 py-6 lg:grid-cols-[1.6fr_1fr]">
           <div>
-            <h1 className="text-3xl font-bold sm:text-[2.1rem]">Welcome to the {PORTAL}</h1>
-            <p className="mt-3 max-w-2xl text-lg text-ink">
-              Upload your documents once. They are verified, then reused for every scheme you apply to. Clear rules decide
-              eligibility, and an officer reviews every uncertain case.
-            </p>
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+            <h1 className="text-3xl font-bold sm:text-[2.1rem]">{t("home.title")}</h1>
+            <p className="mt-3 max-w-2xl text-lg text-ink">{t("home.lead")}</p>
+            <TranslationNote />
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link to="/citizen/apply" className="btn btn-primary">
-                Check eligibility and apply
+                {t("home.ctaApply")}
               </Link>
               <Link to="/help" className="btn btn-secondary">
-                Read the help guide
+                {t("home.ctaHelp")}
               </Link>
             </div>
             <section aria-labelledby="can-do" className="mt-6 max-w-2xl border-t border-line pt-4">
               <h2 id="can-do" className="text-lg font-bold">
-                What you can do here
+                {t("home.canDo")}
               </h2>
               <ul className="mt-2 space-y-1.5">
                 {CAN_DO.map((item) => (
@@ -73,7 +64,7 @@ export function Landing() {
                     <span className="mt-1.5 text-accent">
                       <Icon name="chevron" className="h-3.5 w-3.5" />
                     </span>
-                    <Link to={item.to}>{item.text}</Link>
+                    <Link to={item.to}>{t(item.key)}</Link>
                   </li>
                 ))}
               </ul>
@@ -83,16 +74,16 @@ export function Landing() {
           <section className="panel self-start" aria-labelledby="notices">
             <div className="panel-head">
               <h2 id="notices" className="text-lg font-bold">
-                Announcements and notices
+                {t("home.notices")}
               </h2>
             </div>
             <ul className="divide-y divide-line">
               {NOTICES.map((n) => (
-                <li key={n.title} className="px-4 py-3 sm:px-5">
+                <li key={n.key} className="px-4 py-3 sm:px-5">
                   <p className="text-sm text-muted">
-                    <time dateTime={n.date}>{formatDate(n.date)}</time> · <span className="font-semibold">{n.tag}</span>
+                    <time dateTime={n.date}>{date(n.date)}</time> · <span className="font-semibold">{t(n.tag)}</span>
                   </p>
-                  <p className="text-ink">{n.title}</p>
+                  <p className="text-ink">{t(n.key)}</p>
                 </li>
               ))}
             </ul>
@@ -103,7 +94,7 @@ export function Landing() {
       <div className="wrap space-y-10 py-8">
         <section aria-labelledby="services">
           <h2 id="services" className="border-b border-line pb-2 text-2xl font-bold">
-            Services
+            {t("home.services")}
           </h2>
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {SERVICES.map((s) => (
@@ -112,9 +103,9 @@ export function Landing() {
                   <Icon name={s.icon} className="h-6 w-6" />
                 </span>
                 <h3 className="mt-2 text-lg font-bold">
-                  <Link to={s.to}>{s.title}</Link>
+                  <Link to={s.to}>{t(`home.service.${s.key}.title`)}</Link>
                 </h3>
-                <p className="mt-1 text-ink">{s.body}</p>
+                <p className="mt-1 text-ink">{t(`home.service.${s.key}.body`)}</p>
               </li>
             ))}
           </ul>
@@ -122,26 +113,26 @@ export function Landing() {
 
         <section aria-labelledby="how" className="border border-line bg-band p-5 sm:p-6">
           <h2 id="how" className="text-2xl font-bold">
-            How it works
+            {t("home.how")}
           </h2>
           <ol className="mt-4 grid gap-6 md:grid-cols-3">
-            {STEPS.map((s) => (
-              <li key={s.n} className="flex gap-3">
+            {[1, 2, 3].map((n) => (
+              <li key={n} className="flex gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-navy text-lg font-bold text-on-navy" aria-hidden="true">
-                  {s.n}
+                  {n}
                 </span>
                 <div>
                   <h3 className="text-lg font-bold">
-                    <span className="sr-only">Step {s.n}: </span>
-                    {s.title}
+                    <span className="sr-only">{t("home.howStep", { n })} </span>
+                    {t(`home.step.${n}.title`)}
                   </h3>
-                  <p className="mt-1 text-ink">{s.body}</p>
+                  <p className="mt-1 text-ink">{t(`home.step.${n}.body`)}</p>
                 </div>
               </li>
             ))}
           </ol>
           <p className="mt-5">
-            <Link to="/how-it-works">Read how decisions are made, and the limitations</Link>
+            <Link to="/how-it-works">{t("home.howLink")}</Link>
           </p>
         </section>
 
@@ -149,7 +140,7 @@ export function Landing() {
           <section className="panel" aria-labelledby="quick-links">
             <div className="panel-head">
               <h2 id="quick-links" className="text-lg font-bold">
-                Quick links
+                {t("home.quickLinks")}
               </h2>
             </div>
             <ul className="panel-body grid gap-2 sm:grid-cols-2">
@@ -158,7 +149,7 @@ export function Landing() {
                   <span className="text-accent">
                     <Icon name="chevron" className="h-3.5 w-3.5" />
                   </span>
-                  <Link to={q.to}>{q.label}</Link>
+                  <Link to={q.to}>{t(q.key)}</Link>
                 </li>
               ))}
             </ul>
@@ -166,20 +157,18 @@ export function Landing() {
           <section className="panel" aria-labelledby="help-support">
             <div className="panel-head">
               <h2 id="help-support" className="text-lg font-bold">
-                Help and support
+                {t("home.helpTitle")}
               </h2>
             </div>
             <div className="panel-body space-y-2">
               <p>
-                New to the portal? The <Link to="/help">Help and FAQs</Link> page explains documents, file types and what each
-                status means.
+                <T k="home.help.1" links={{ help: "/help" }} />
               </p>
               <p>
-                For accessibility needs, read the <Link to="/accessibility">accessibility statement</Link>. Use the text size and
-                high contrast controls at the top of every page.
+                <T k="home.help.2" links={{ a11y: "/accessibility" }} />
               </p>
               <p className="text-sm text-muted">
-                This is a fictional demonstration. <Link to="/contact">Contact details</Link> are for illustration only.
+                <T k="home.help.3" links={{ contact: "/contact" }} />
               </p>
             </div>
           </section>

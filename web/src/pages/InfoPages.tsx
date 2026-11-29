@@ -1,164 +1,128 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { DEPARTMENT, PORTAL } from "../components/Layout";
+import { usePageTitle } from "../components/Layout";
 import { useSystem } from "../components/status";
 import { PageHeader } from "../components/ui";
-import { LIMITATIONS } from "./HowItWorks";
+import { T, useI18n } from "../i18n";
+import { LIMITATION_KEYS } from "./HowItWorks";
 
-function InfoPage({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
-  useEffect(() => {
-    document.title = `${title} · ${PORTAL}`;
-  }, [title]);
+function InfoPage({ titleKey, leadKey, children }: { titleKey: string; leadKey?: string; children: ReactNode }) {
+  const { t } = useI18n();
+  const title = t(titleKey);
+  usePageTitle(title);
   return (
     <>
       <PageHeader crumbs={[{ label: title }]} title={title}>
-        {lead}
+        {leadKey ? t(leadKey) : null}
       </PageHeader>
       <div className="wrap prose-page py-6">{children}</div>
     </>
   );
 }
 
+/** A list of translated sentences, each of which may contain links. */
+function Items({ keys, links, ordered = false }: { keys: string[]; links?: Record<string, string>; ordered?: boolean }) {
+  const List = ordered ? "ol" : "ul";
+  return (
+    <List>
+      {keys.map((k) => (
+        <li key={k}>
+          <T k={k} links={links} />
+        </li>
+      ))}
+    </List>
+  );
+}
+
+const PAGES = {
+  citizen: "/citizen",
+  upload: "/citizen/upload",
+  apply: "/citizen/apply",
+  track: "/citizen/track",
+  console: "/console",
+  contact: "/contact",
+  a11y: "/accessibility",
+  help: "/help",
+  how: "/how-it-works",
+};
+
 export function Help() {
+  const { t } = useI18n();
   const { status } = useSystem();
   return (
-    <InfoPage title="Help and FAQs" lead="How to use the portal, and what each label and status means.">
-      <h2>Getting started</h2>
-      <ol>
-        <li>
-          Open <Link to="/citizen">Citizen services</Link> and choose a synthetic profile, or start a new one.
-        </li>
-        <li>
-          <Link to="/citizen/upload">Upload documents</Link>: an identity card, an income certificate and a marksheet. You can use a
-          sample document instead of your own file.
-        </li>
-        <li>
-          <Link to="/citizen/apply">Apply for schemes</Link>. Each result shows every rule, the value found, and the document it came
-          from.
-        </li>
-        <li>
-          <Link to="/citizen/track">Track your applications</Link> to see each decision record and its history.
-        </li>
-      </ol>
+    <InfoPage titleKey="help.title" leadKey="help.lead">
+      <h2>{t("help.start")}</h2>
+      <Items ordered keys={["help.start.1", "help.start.2", "help.start.3", "help.start.4"]} links={PAGES} />
 
-      <h2>Which files can I upload?</h2>
+      <h2>{t("help.files")}</h2>
+      <p>{t("help.files.body")}</p>
+      {status?.public_demo ? <p>{t("help.files.public")}</p> : null}
+
+      <h2>{t("help.labels")}</h2>
+      <Items keys={["help.labels.live", "help.labels.cache", "help.labels.seed"]} />
+
+      <h2>{t("help.officer")}</h2>
       <p>
-        PNG or JPG images only, up to 3 MB. PDF, GIF, WEBP and other files are refused with a message. Never upload real documents:
-        this portal is a demonstration with synthetic data only.
-      </p>
-      {status?.public_demo ? (
-        <p>On this public demo, only the sample documents can be uploaded unless you have the demo PIN.</p>
-      ) : null}
-
-      <h2>What do the source labels mean?</h2>
-      <ul>
-        <li>
-          <strong>live · model</strong>: the model read the image at upload time.
-        </li>
-        <li>
-          <strong>cache · model</strong>: the model read this exact file in an earlier real run, and the stored reply was replayed. No
-          model ran for this upload.
-        </li>
-        <li>
-          <strong>seed fixture · no model</strong>: the values were loaded from the demo's seed data. No model ran.
-        </li>
-      </ul>
-
-      <h2>Why was my application sent to an officer?</h2>
-      <p>
-        When evidence is missing, unreadable, blurry, below the confidence cutoff or different across documents, the rules do not
-        guess. An officer checks the evidence and records a decision with a reason. You can follow it under{" "}
-        <Link to="/citizen/track">Track your applications</Link>.
+        <T k="help.officer.body" links={PAGES} />
       </p>
 
-      <h2>What do the statuses mean?</h2>
-      <ul>
-        <li>
-          <strong>Decided automatically</strong>: every rule could be checked with verified evidence.
-        </li>
-        <li>
-          <strong>Awaiting officer decision</strong>: the case is in the officer review queue.
-        </li>
-        <li>
-          <strong>Decided by officer</strong>: an officer approved, rejected or overrode the rules, with a typed reason.
-        </li>
-      </ul>
+      <h2>{t("help.statuses")}</h2>
+      <Items keys={["help.status.auto", "help.status.awaiting", "help.status.officer"]} />
 
-      <h2>For officers</h2>
+      <h2>{t("help.forOfficers")}</h2>
       <p>
-        Enter your name in <strong>Officer details</strong> on the <Link to="/console">Officer console</Link>. On the public demo,
-        actions also need the demo PIN. Approve is blocked while flagged evidence is unresolved.
+        <T k="help.forOfficers.body" links={PAGES} />
       </p>
 
-      <h2>Still need help?</h2>
+      <h2>{t("help.language")}</h2>
+      <p>{t("help.language.body")}</p>
+
+      <h2>{t("help.more")}</h2>
       <p>
-        See <Link to="/contact">Contact</Link> (fictional) and the <Link to="/accessibility">accessibility statement</Link>.
+        <T k="help.more.body" links={PAGES} />
       </p>
     </InfoPage>
   );
 }
 
 export function Accessibility() {
+  const { t } = useI18n();
   return (
-    <InfoPage title="Accessibility statement" lead={`How the ${PORTAL} aims to be usable by everyone.`}>
-      <h2>Our aim</h2>
+    <InfoPage titleKey="a11y.title" leadKey="a11y.lead">
+      <h2>{t("a11y.aim")}</h2>
+      <p>{t("a11y.aim.body")}</p>
+      <h2>{t("a11y.can")}</h2>
+      <Items keys={[1, 2, 3, 4, 5, 6].map((n) => `a11y.can.${n}`)} />
+      <h2>{t("a11y.built")}</h2>
+      <Items keys={[1, 2, 3, 4, 5].map((n) => `a11y.built.${n}`)} />
+      <h2>{t("a11y.limits")}</h2>
+      <Items keys={["a11y.limits.1", "a11y.limits.2"]} />
+      <h2>{t("a11y.feedback")}</h2>
       <p>
-        This demonstration portal aims to meet the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA, and follows patterns
-        from open government design systems.
-      </p>
-      <h2>What you can do</h2>
-      <ul>
-        <li>Change the text size with A-, A and A+ at the top of every page.</li>
-        <li>Switch on high contrast (white and yellow on black) at the top of every page.</li>
-        <li>Use "Skip to main content" to jump past the navigation.</li>
-        <li>Use every feature with a keyboard alone; focus is always visible.</li>
-        <li>Zoom to 200% or use a screen as narrow as 320 pixels without scrolling sideways.</li>
-      </ul>
-      <h2>How we built it</h2>
-      <ul>
-        <li>Page landmarks (header, navigation, main content, footer), one main heading per page, and a breadcrumb trail.</li>
-        <li>Every form control has a visible label, and required fields are marked.</li>
-        <li>Statuses are always shown as text with an icon, never by colour alone.</li>
-        <li>Text and controls meet AA contrast in both colour modes.</li>
-      </ul>
-      <h2>Known limitations</h2>
-      <ul>
-        <li>Wide tables scroll inside their own box on small screens.</li>
-        <li>Only English is available. Other languages are listed but disabled in this demo.</li>
-      </ul>
-      <h2>Feedback</h2>
-      <p>
-        This is a fictional demonstration, so feedback is not monitored. See <Link to="/contact">Contact</Link>.
+        <T k="a11y.feedback.body" links={PAGES} />
       </p>
     </InfoPage>
   );
 }
 
 export function Privacy() {
+  const { t } = useI18n();
   return (
-    <InfoPage title="Privacy and responsible use" lead="What this demonstration does with data, and its limits.">
-      <h2>Synthetic data only</h2>
+    <InfoPage titleKey="privacy.title" leadKey="privacy.lead">
+      <h2>{t("privacy.synthetic")}</h2>
       <p>
-        Every person, document and scheme on this portal is fictional. <strong>Never upload real personal data or real identity
-        documents.</strong>
+        <T k="privacy.synthetic.body" />
       </p>
-      <h2>What is stored</h2>
+      <h2>{t("privacy.stored")}</h2>
+      <Items keys={["privacy.stored.1", "privacy.stored.2", "privacy.stored.3"]} />
+      <p>{t("privacy.reset")}</p>
+      <h2>{t("privacy.reading")}</h2>
+      <p>{t("privacy.reading.body")}</p>
+      <h2>{t("privacy.responsible")}</h2>
       <ul>
-        <li>The documents you upload, the fields read from them, and their checks, in the demo database.</li>
-        <li>Applications, decisions and an append-only audit history with actor names and times.</li>
-        <li>Your text size, contrast and officer name preferences, in your own browser only. The demo PIN stays in this browser tab.</li>
-      </ul>
-      <p>The demo database is reset regularly, and everything in it is deleted.</p>
-      <h2>Automated reading</h2>
-      <p>
-        Uploaded images may be sent to a third-party model (Google Gemini, free tier) to read their fields. Eligibility is never
-        decided by the model: published rules decide, and officers decide uncertain cases.
-      </p>
-      <h2>Responsible use</h2>
-      <ul>
-        {LIMITATIONS.map(([title, body]) => (
-          <li key={title}>
-            <strong>{title}</strong> {body}
+        {LIMITATION_KEYS.map((k) => (
+          <li key={k}>
+            <strong>{t(`${k}.title`)}</strong> {t(`${k}.body`)}
           </li>
         ))}
       </ul>
@@ -167,78 +131,82 @@ export function Privacy() {
 }
 
 export function Terms() {
+  const { t } = useI18n();
   return (
-    <InfoPage title="Terms of use" lead="The conditions for using this demonstration portal.">
-      <h2>A demonstration, not a service</h2>
-      <p>
-        The {PORTAL} is a hackathon demonstration by a fictional {DEPARTMENT}. It does not provide real benefits, decisions or advice,
-        and its results have no legal effect.
-      </p>
-      <h2>Acceptable use</h2>
-      <ul>
-        <li>Use synthetic data only. Do not upload real documents or personal data.</li>
-        <li>Do not try to overload the service. Uploads and applications are rate-limited per network address.</li>
-        <li>Do not try to guess the demo PIN. Wrong attempts are limited.</li>
-      </ul>
-      <h2>No warranty</h2>
-      <p>The portal is provided as it is, may change or be reset at any time, and may be unavailable without notice.</p>
+    <InfoPage titleKey="terms.title" leadKey="terms.lead">
+      <h2>{t("terms.demo")}</h2>
+      <p>{t("terms.demo.body")}</p>
+      <h2>{t("terms.use")}</h2>
+      <Items keys={["terms.use.1", "terms.use.2", "terms.use.3"]} />
+      <h2>{t("terms.warranty")}</h2>
+      <p>{t("terms.warranty.body")}</p>
+      <h2>{t("terms.translation")}</h2>
+      <p>{t("terms.translation.body")}</p>
     </InfoPage>
   );
 }
 
 export function Contact() {
+  const { t } = useI18n();
   return (
-    <InfoPage title="Contact" lead="Contact details for this fictional department.">
+    <InfoPage titleKey="contact.title" leadKey="contact.lead">
       <p>
-        <strong>{DEPARTMENT}</strong> is fictional, and no office, phone line or mailbox exists. Messages are not monitored.
+        <T k="contact.body" />
       </p>
-      <h2>Helpdesk (illustration only)</h2>
+      <h2>{t("contact.helpdesk")}</h2>
       <ul>
-        <li>Email: helpdesk@example.org (a reserved example address; nothing is delivered)</li>
-        <li>Hours: not applicable, this is a demonstration</li>
+        <li>{t("contact.email")}</li>
+        <li>{t("contact.hours")}</li>
       </ul>
-      <h2>Before you write</h2>
+      <h2>{t("contact.before")}</h2>
       <p>
-        Most questions are answered in <Link to="/help">Help and FAQs</Link>. For how decisions are made, see{" "}
-        <Link to="/how-it-works">How it works</Link>.
+        <T k="contact.before.body" links={PAGES} />
       </p>
     </InfoPage>
   );
 }
 
-const SITEMAP: { title: string; links: { to: string; label: string }[] }[] = [
-  { title: "Main pages", links: [{ to: "/", label: "Home" }, { to: "/how-it-works", label: "How it works" }, { to: "/help", label: "Help and FAQs" }] },
+const SITEMAP: { title: string; links: { to: string; key: string }[] }[] = [
   {
-    title: "Citizen services",
+    title: "sitemap.main",
     links: [
-      { to: "/citizen", label: "Citizen services overview" },
-      { to: "/citizen/upload", label: "Upload documents" },
-      { to: "/citizen/apply", label: "Apply for schemes" },
-      { to: "/citizen/track", label: "Track your applications" },
+      { to: "/", key: "sitemap.home" },
+      { to: "/how-it-works", key: "how.title" },
+      { to: "/help", key: "help.title" },
     ],
   },
-  { title: "Officers", links: [{ to: "/console", label: "Officer console" }] },
   {
-    title: "Policies and contact",
+    title: "sitemap.citizen",
     links: [
-      { to: "/accessibility", label: "Accessibility statement" },
-      { to: "/privacy", label: "Privacy and responsible use" },
-      { to: "/terms", label: "Terms of use" },
-      { to: "/contact", label: "Contact" },
+      { to: "/citizen", key: "sitemap.overview" },
+      { to: "/citizen/upload", key: "upload.title" },
+      { to: "/citizen/apply", key: "apply.title" },
+      { to: "/citizen/track", key: "track.title" },
+    ],
+  },
+  { title: "sitemap.officers", links: [{ to: "/console", key: "nav.officer" }] },
+  {
+    title: "sitemap.policies",
+    links: [
+      { to: "/accessibility", key: "a11y.title" },
+      { to: "/privacy", key: "privacy.title" },
+      { to: "/terms", key: "terms.title" },
+      { to: "/contact", key: "contact.title" },
     ],
   },
 ];
 
 export function Sitemap() {
+  const { t } = useI18n();
   return (
-    <InfoPage title="Sitemap" lead="Every page on this portal.">
+    <InfoPage titleKey="sitemap.title" leadKey="sitemap.lead">
       {SITEMAP.map((group) => (
-        <section key={group.title} aria-label={group.title}>
-          <h2>{group.title}</h2>
+        <section key={group.title} aria-label={t(group.title)}>
+          <h2>{t(group.title)}</h2>
           <ul>
             {group.links.map((l) => (
               <li key={l.to}>
-                <Link to={l.to}>{l.label}</Link>
+                <Link to={l.to}>{t(l.key)}</Link>
               </li>
             ))}
           </ul>

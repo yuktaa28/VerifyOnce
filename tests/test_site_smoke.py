@@ -237,13 +237,12 @@ def test_skip_link_is_first_and_moves_focus_to_the_main_content(site_url, page):
     assert page.evaluate("document.getElementById('main').contains(document.activeElement)")
 
 
-def test_language_selector_offers_english_only(site_url, page):
+def test_language_selector_offers_english_hindi_and_marathi(site_url, page):
     page.goto(site_url + "/")
     select = page.get_by_label("Language")
     assert select.input_value() == "en"
-    options = select.evaluate("s => [...s.options].map(o => [o.text, o.disabled])")
-    assert options[0] == ["English", False]
-    assert len(options) > 1 and all(disabled for _text, disabled in options[1:])
+    options = select.evaluate("s => [...s.options].map(o => [o.value, o.text, o.disabled, o.lang])")
+    assert options == [["en", "English", False, "en"], ["hi", "हिन्दी", False, "hi"], ["mr", "मराठी", False, "mr"]]
 
 
 def test_form_controls_have_labels(site_url, page):

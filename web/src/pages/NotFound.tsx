@@ -1,20 +1,18 @@
-import { useEffect } from "react";
-import { Link } from "react-router-dom";
-import { PORTAL } from "../components/Layout";
+import { usePageTitle } from "../components/Layout";
 import { PageHeader } from "../components/ui";
+import { T, useI18n } from "../i18n";
 
 export function NotFound() {
-  useEffect(() => {
-    document.title = `Page not found · ${PORTAL}`;
-  }, []);
+  const { t } = useI18n();
+  usePageTitle(t("notFound.title"));
   return (
     <>
-      <PageHeader crumbs={[{ label: "Page not found" }]} title="Page not found">
-        That address is not part of this portal.
+      <PageHeader crumbs={[{ label: t("notFound.title") }]} title={t("notFound.title")}>
+        {t("notFound.lead")}
       </PageHeader>
       <div className="wrap py-6">
         <p>
-          Go to the <Link to="/">home page</Link> or see the <Link to="/sitemap">sitemap</Link>.
+          <T k="notFound.body" links={{ home: "/", sitemap: "/sitemap" }} />
         </p>
       </div>
     </>

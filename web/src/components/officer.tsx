@@ -1,9 +1,25 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { api, demoPin } from "../api";
+import { EnglishOnly, useI18n } from "../i18n";
 import { useSystem } from "./status";
 import { Alert, Req, errorText } from "./ui";
 
 const NAME_KEY = "verifyonce.officerName";
+
+/** The officer console is English only, whatever language the visitor chose. */
+export function OfficerScope({ children }: { children: ReactNode }) {
+  const { lang, t } = useI18n();
+  return (
+    <>
+      {lang !== "en" ? (
+        <p className="border-b border-info-edge bg-info-bg" data-officer-english-note="">
+          <span className="wrap block py-2 text-sm text-ink">{t("i18n.officerEnglish")}</span>
+        </p>
+      ) : null}
+      <EnglishOnly>{children}</EnglishOnly>
+    </>
+  );
+}
 
 export function useOfficerName(): [string, (name: string) => void] {
   const [name, setName] = useState(() => {

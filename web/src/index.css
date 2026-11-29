@@ -34,7 +34,7 @@
   --color-info: #0b4778;
   --color-info-bg: #e7f2fa;
   --color-info-edge: #2378c3;
-  --font-sans: "Source Sans 3", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --font-sans: "Source Sans 3", "Noto Sans Devanagari", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
 }
 
@@ -83,6 +83,11 @@ html[data-contrast="high"] {
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.55;
+  }
+  /* Devanagari needs more room above and below the line for its vowel signs. */
+  html[lang="hi"] body,
+  html[lang="mr"] body {
+    line-height: 1.7;
   }
   :focus-visible {
     outline: 3px solid var(--color-focus);

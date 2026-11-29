@@ -3,6 +3,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../api";
+import { useI18n } from "../i18n";
 import type { Profile, ProfileSummary } from "../types";
 
 export interface Applicant {
@@ -32,41 +33,33 @@ export function applicantName(profile: Profile | null): { name: string | null; v
   return other ? { name: String(other.value), verified: false } : { name: null, verified: false };
 }
 
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
 /** "Arjun Mehta (demo applicant)", "Ishan Rao (demo applicant, name not verified)", ... */
-export function displayName(applicant: Applicant | undefined, id: string): string {
-  if (applicant?.name) return `${applicant.name} (demo applicant${applicant.nameVerified ? "" : ", name not verified"})`;
-  return fallbackName(id, applicant);
+export function displayName(applicant: Applicant | undefined, id: string, t: Translate): string {
+  if (applicant?.name) return t(applicant.nameVerified ? "applicant.label" : "applicant.labelUnverified", { name: applicant.name });
+  return fallbackName(id, t);
 }
 
 /** Just the person: "Arjun Mehta", for sentences such as audit entries. */
-export function personName(applicant: Applicant | undefined, id: string): string {
-  return applicant?.name ?? fallbackName(id, applicant);
+export function personName(applicant: Applicant | undefined, id: string, t: Translate): string {
+  return applicant?.name ?? fallbackName(id, t);
 }
 
-function fallbackName(id: string, applicant: Applicant | undefined): string {
+function fallbackName(id: string, t: Translate): string {
   // A seeded ID is never shown. A profile a visitor started has no name until a document is
   // read, so the ID they typed themselves is the only way to tell it apart.
-  if (id.startsWith("seed-")) return "Demo applicant";
-  return applicant || id ? `New applicant “${id}”` : "Applicant";
+  if (!id || id.startsWith("seed-")) return t("applicant.demo");
+  return t("applicant.new", { id });
 }
 
-interface ApplicantsState {
+interface ApplicantsData {
   byId: Map<string, Applicant>;
   loaded: boolean;
   refresh: () => void;
-  name: (id: string) => string;
-  person: (id: string) => string;
-  scenario: (id: string) => string | null;
 }
 
-const ApplicantsContext = createContext<ApplicantsState>({
-  byId: new Map(),
-  loaded: false,
-  refresh: () => {},
-  name: (id) => displayName(undefined, id),
-  person: (id) => personName(undefined, id),
-  scenario: () => null,
-});
+const ApplicantsContext = createContext<ApplicantsData>({ byId: new Map(), loaded: false, refresh: () => {} });
 
 async function loadApplicants(): Promise<Map<string, Applicant>> {
   const summaries: ProfileSummary[] = await api.profiles();
@@ -96,18 +89,18 @@ export function ApplicantsProvider({ children }: { children: ReactNode }) {
     refresh();
   }, [refresh]);
 
-  const value = useMemo<ApplicantsState>(
-    () => ({
-      byId,
-      loaded,
-      refresh,
-      name: (id) => displayName(byId.get(id), id),
-      person: (id) => personName(byId.get(id), id),
-      scenario: (id) => byId.get(id)?.scenario ?? null,
-    }),
-    [byId, loaded, refresh],
-  );
+  const value = useMemo<ApplicantsData>(() => ({ byId, loaded, refresh }), [byId, loaded, refresh]);
   return <ApplicantsContext.Provider value={value}>{children}</ApplicantsContext.Provider>;
 }
 
-export const useApplicants = () => useContext(ApplicantsContext);
+/** Applicant names in the language of this part of the page (English in the officer console). */
+export function useApplicants() {
+  const data = useContext(ApplicantsContext);
+  const { t } = useI18n();
+  return {
+    ...data,
+    name: (id: string) => displayName(data.byId.get(id), id, t),
+    person: (id: string) => personName(data.byId.get(id), id, t),
+    scenario: (id: string) => data.byId.get(id)?.scenario ?? null,
+  };
+}

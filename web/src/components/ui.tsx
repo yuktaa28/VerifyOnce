@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ApiError } from "../api";
-import { FACT_STATUS_LABELS, sourceOf, verdictLabel } from "../format";
+import { sourceOf } from "../format";
+import { TranslationNote, useI18n } from "../i18n";
+import { useLabels } from "../labels";
 import type { AppStatus, Fact, Verdict } from "../types";
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
@@ -41,7 +43,7 @@ export function useAsync<T>(load: () => Promise<T>, deps: unknown[]) {
 
 export function errorText(exc: unknown): string {
   if (exc instanceof ApiError) return exc.message;
-  return "Something went wrong in the page. Reload and try again.";
+  return "Something went wrong in the page. Reload and try again."; // translated on display via <Msg>
 }
 
 // --- Icons (decorative: the text next to them always carries the meaning) ------------
@@ -88,13 +90,14 @@ const VERDICT_TAG: Record<Verdict, { tone: keyof typeof TONE_TAG; icon: IconName
 };
 
 export function VerdictBadge({ verdict, prefix }: { verdict: Verdict | null | undefined; prefix?: string }) {
+  const L = useLabels();
   if (!verdict) return <span className="text-muted">—</span>;
   const v = VERDICT_TAG[verdict];
   return (
     <span className={cx("tag", TONE_TAG[v.tone])}>
       <Icon name={v.icon} />
       {prefix ? `${prefix} ` : ""}
-      {verdictLabel(verdict)}
+      {L.verdict(verdict)}
     </span>
   );
 }
@@ -107,11 +110,12 @@ const FACT_TAG: Record<string, { tone: keyof typeof TONE_TAG; icon: IconName }> 
 };
 
 export function FactStatusBadge({ status, reviewedBy }: { status: string; reviewedBy?: string | null }) {
+  const L = useLabels();
   const f = FACT_TAG[status] ?? FACT_TAG.unverified;
   return (
     <span className={cx("tag text-xs", TONE_TAG[f.tone])}>
       <Icon name={f.icon} className="h-3.5 w-3.5" />
-      {FACT_STATUS_LABELS[status] ?? status}
+      {L.factStatus(status)}
       {reviewedBy ? <span className="font-normal"> · {reviewedBy}</span> : null}
     </span>
   );
@@ -128,7 +132,7 @@ const SOURCE_STYLE = {
 export function SourceBadge({ fact }: { fact: Pick<Fact, "source" | "extraction_source" | "extraction_model"> }) {
   const s = sourceOf(fact);
   return (
-    <span title={s.title} className={cx("inline-block rounded-[3px] border px-2 py-0.5 font-mono text-xs whitespace-nowrap", SOURCE_STYLE[s.kind])}>
+    <span lang="en" title={s.title} className={cx("inline-block rounded-[3px] border px-2 py-0.5 font-mono text-xs whitespace-nowrap", SOURCE_STYLE[s.kind])}>
       {s.label}
       <span className="sr-only">. {s.title}</span>
     </span>
@@ -142,11 +146,12 @@ const APP_STATUS_TAG: Record<string, { tone: keyof typeof TONE_TAG; icon: IconNa
 };
 
 export function AppStatusBadge({ status }: { status: AppStatus | string }) {
+  const L = useLabels();
   const a = APP_STATUS_TAG[status] ?? { tone: "plain" as const, icon: "info" as const };
   return (
     <span className={cx("tag text-xs", TONE_TAG[a.tone])}>
       <Icon name={a.icon} className="h-3.5 w-3.5" />
-      {status}
+      {L.appStatus(status)}
     </span>
   );
 }
@@ -155,14 +160,15 @@ export function AppStatusBadge({ status }: { status: AppStatus | string }) {
 
 type Tone = "info" | "success" | "warning" | "error";
 const ALERT: Record<Tone, { cls: string; icon: IconName; word: string }> = {
-  info: { cls: "border-info-edge bg-info-bg", icon: "info", word: "Information" },
-  success: { cls: "border-ok-edge bg-ok-bg", icon: "check", word: "Success" },
-  warning: { cls: "border-warn-edge bg-warn-bg", icon: "alert", word: "Warning" },
-  error: { cls: "border-bad-edge bg-bad-bg", icon: "cross", word: "Error" },
+  info: { cls: "border-info-edge bg-info-bg", icon: "info", word: "ui.alert.info" },
+  success: { cls: "border-ok-edge bg-ok-bg", icon: "check", word: "ui.alert.success" },
+  warning: { cls: "border-warn-edge bg-warn-bg", icon: "alert", word: "ui.alert.warning" },
+  error: { cls: "border-bad-edge bg-bad-bg", icon: "cross", word: "ui.alert.error" },
 };
 const ALERT_TEXT: Record<Tone, string> = { info: "text-info", success: "text-ok", warning: "text-warn", error: "text-bad" };
 
 export function Alert({ tone = "info", title, children, role }: { tone?: Tone; title?: ReactNode; children?: ReactNode; role?: string }) {
+  const { t } = useI18n();
   const a = ALERT[tone];
   return (
     <div className={cx("flex gap-3 border border-l-[6px] px-4 py-3 text-ink", a.cls)} role={role ?? (tone === "error" ? "alert" : undefined)}>
@@ -170,7 +176,7 @@ export function Alert({ tone = "info", title, children, role }: { tone?: Tone; t
         <Icon name={a.icon} className="h-5 w-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <span className="sr-only">{a.word}: </span>
+        <span className="sr-only">{t(a.word)}: </span>
         {title ? <p className="font-bold">{title}</p> : null}
         {children ? <div className={title ? "mt-1" : undefined}>{children}</div> : null}
       </div>
@@ -178,17 +184,26 @@ export function Alert({ tone = "info", title, children, role }: { tone?: Tone; t
   );
 }
 
-export function Spinner({ label = "Loading…" }: { label?: string }) {
+export function Spinner({ label }: { label?: string }) {
+  const { t } = useI18n();
   return (
     <p className="flex items-center gap-2 text-muted" role="status">
       <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent" aria-hidden="true" />
-      {label}
+      {label ?? t("ui.loading")}
     </p>
   );
 }
 
 export function Loadable({ loading, error, children, label }: { loading: boolean; error: string | null; children: ReactNode; label?: string }) {
-  if (error) return <Alert tone="error" title="Could not load this">{error}</Alert>;
+  const { t, msg } = useI18n();
+  if (error) {
+    const m = msg(error);
+    return (
+      <Alert tone="error" title={t("ui.loadFailed")}>
+        <span lang={m.lang}>{m.text}</span>
+      </Alert>
+    );
+  }
   if (loading) return <Spinner label={label} />;
   return <>{children}</>;
 }
@@ -201,8 +216,9 @@ export interface Crumb {
 }
 
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
+  const { t } = useI18n();
   return (
-    <nav aria-label="Breadcrumb" className="text-sm">
+    <nav aria-label={t("ui.breadcrumb")} className="text-sm">
       <ol className="flex flex-wrap items-center gap-x-1 gap-y-1">
         {items.map((c, i) => {
           const last = i === items.length - 1;
@@ -226,12 +242,14 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
 
 /** Grey band under the navigation: breadcrumb, the page's only h1, and a short lead. */
 export function PageHeader({ crumbs, title, children }: { crumbs?: Crumb[]; title: string; children?: ReactNode }) {
+  const { t } = useI18n();
   return (
     <div className="border-b border-line bg-band">
       <div className="wrap py-5">
-        {crumbs ? <Breadcrumbs items={[{ label: "Home", to: "/" }, ...crumbs]} /> : null}
+        {crumbs ? <Breadcrumbs items={[{ label: t("ui.home"), to: "/" }, ...crumbs]} /> : null}
         <h1 className={cx("text-3xl font-bold sm:text-[2.1rem]", crumbs && "mt-3")}>{title}</h1>
         {children ? <div className="mt-2 max-w-3xl text-lg text-muted">{children}</div> : null}
+        <TranslationNote />
       </div>
     </div>
   );
@@ -267,21 +285,26 @@ export function SummaryList({ rows }: { rows: { label: string; value: ReactNode 
 }
 
 export function RequiredNote() {
+  const { t } = useI18n();
+  const [before, after = ""] = t("ui.requiredNote").split("<req>*</req>");
   return (
     <p className="text-sm text-muted">
-      Fields marked <span className="req">*</span> are required.
+      {before}
+      <span className="req">*</span>
+      {after}
     </p>
   );
 }
 
 export function Req() {
+  const { t } = useI18n();
   return (
     <>
       {" "}
       <span className="req" aria-hidden="true">
         *
       </span>
-      <span className="sr-only"> (required)</span>
+      <span className="sr-only"> {t("ui.required")}</span>
     </>
   );
 }

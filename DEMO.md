@@ -36,7 +36,8 @@ The site shows each demo applicant by the name on their documents, for example *
 8. The **Case summary** lists the case as label-and-value rows. Type an **Officer name** under *Officer details*. Under *Evidence to resolve* → *Name on the income certificate*: **Reject: the value is wrong**, type a reason, **Record resolution**. The message says the suggested verdict is now Approved, and the case still waits.
 9. **Decide** → **Approve** → type a reason → **Record decision**. The **Audit history** timeline lists every step with actor and time.
 10. **How it works**, **Help**, and the footer links (Accessibility statement, Privacy and responsible use, Terms of use, Contact, Sitemap).
-11. Optional: narrow the window to phone width. The menu collapses into a **Menu** button and nothing scrolls sideways.
+11. Top bar → *Language* → **हिन्दी** (or **मराठी**). The whole citizen side switches, including the notice bar and the verdict reasons on the Apply page, with the same figures (52%, ₹2,10,000). A note under each heading says the English text is the reference. The **Officer console** stays in English, with a one-line note saying so. Switch back with *भाषा* → **English**.
+12. Optional: narrow the window to phone width. The menu collapses into a **Menu** button and nothing scrolls sideways.
 
 To start again from a known state, stop `serve.py` (Ctrl+C), run `scripts\demo_reset.py`, and start `serve.py` again.
 
