@@ -257,6 +257,90 @@ def test_form_controls_have_labels(site_url, page):
     assert unlabelled == []
 
 
+# --- Names, dates and the home page -------------------------------------------------------
+
+# Everything a person can see or hear on a page, except the case summary's Profile ID row:
+# leaf text, dropdown options, and aria-label / title / alt attributes.
+SHOWN_TEXT = """() => {
+  const leaves = [...document.querySelectorAll('body *')]
+    .filter(e => !e.closest('[data-profile-id-row]') && e.children.length === 0)
+    .map(e => e.textContent);
+  const options = [...document.querySelectorAll('option')].map(o => o.text);
+  const attrs = [...document.querySelectorAll('[aria-label],[title],img[alt]')]
+    .map(e => [e.getAttribute('aria-label'), e.getAttribute('title'), e.getAttribute('alt')].join(' '));
+  return [...leaves, ...options, ...attrs].join(' | ');
+}"""
+IST_TIME = r"\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}, \d{1,2}:\d{2} (am|pm) IST\b"
+
+
+def test_no_page_shows_a_raw_seed_profile_id(site_url, page):
+    import re
+
+    # Give the seed-below-marks profile an application, so Track and its history have rows.
+    page.goto(site_url + "/citizen/apply?profile=seed-below-marks")
+    page.get_by_role("button", name="Apply for Merit Book Grant").click()
+    page.get_by_role("heading", name="Result: Merit Book Grant").wait_for()
+
+    found = {}
+    for path in [*PAGES, "/citizen?profile=seed-low-confidence", "/citizen/upload?profile=seed-low-confidence",
+                 "/citizen/apply?profile=seed-below-marks", "/citizen/track?profile=seed-below-marks",
+                 "/console/case/2", "/console/case/3"]:
+        page.goto(site_url + path)
+        page.get_by_text("API up, database ok").wait_for()
+        page.wait_for_load_state("networkidle")
+        page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+        page.wait_for_load_state("networkidle")
+        ids = set(re.findall(r"seed-[a-z]+(?:-[a-z]+)*", page.evaluate(SHOWN_TEXT)))
+        if ids:
+            found[path] = sorted(ids)
+    assert found == {}
+
+
+def test_profiles_are_shown_by_name_with_the_id_only_in_the_profile_id_row(site_url, page):
+    check = expect()
+    page.goto(site_url + "/citizen/apply")
+    picker = page.get_by_role("combobox", name="Profile")
+    check(picker.locator("option", has_text="Arjun Mehta (demo applicant)")).to_have_count(1)  # names load after the list
+    check(page.get_by_text("Try Arjun Mehta to see a rejection")).to_be_visible()
+    page.get_by_role("combobox", name="Profile").select_option("seed-below-marks")
+    check(page.get_by_text("Scenario: Rejection: marks below 60%")).to_be_visible()
+
+    page.goto(site_url + "/console")
+    check(page.get_by_role("rowheader", name="Kavya Nair (demo applicant)")).to_be_visible()
+
+    page.goto(site_url + "/console/case/2")
+    summary = page.get_by_role("region", name="Case summary")
+    check(summary).to_contain_text("Kavya Nair (demo applicant)")
+    check(summary).to_contain_text("Review: marksheet is a blurry, low-contrast scan")
+    check(summary.locator("[data-profile-id-row]")).to_have_text("seed-low-confidence")
+
+
+def test_dates_are_shown_in_indian_standard_time(site_url, page):
+    import re
+
+    for path in ["/console", "/console/case/2"]:
+        page.goto(site_url + path)
+        page.get_by_text("API up, database ok").wait_for()
+        page.wait_for_load_state("networkidle")
+        main_text = page.get_by_role("main").inner_text()
+        assert re.search(IST_TIME, main_text), path
+        assert not re.search(r"\b(AM|PM|GMT|UTC)\b|\d{1,2}/\d{1,2}/\d{2,4}", main_text), path
+    audit = page.get_by_role("region", name="Audit history").inner_text()
+    assert len(re.findall(IST_TIME, audit)) >= 2
+    footer = page.get_by_role("contentinfo").inner_text()
+    assert re.search(r"Last updated: \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}", footer)
+
+
+def test_home_lists_what_you_can_do_here(site_url, page):
+    check = expect()
+    page.goto(site_url + "/")
+    section = page.get_by_role("region", name="What you can do here")
+    links = section.get_by_role("link")
+    check(links).to_have_count(4)
+    hrefs = [links.nth(i).get_attribute("href") for i in range(4)]
+    assert hrefs == ["/citizen/apply", "/citizen/upload", "/citizen/track", "/how-it-works"]
+
+
 # --- Flows ------------------------------------------------------------------------------
 
 
@@ -307,7 +391,7 @@ def test_officer_resolves_the_name_mismatch_and_approves(site_url, page):
     check = expect()
     page.goto(site_url + "/console")
     page.get_by_label("Officer name").fill("Test Officer")
-    page.get_by_role("link", name="Open case 1, seed-name-mismatch").click()
+    page.get_by_role("link", name="Open case 1, Ishan Rao").click()
     check(page.get_by_role("heading", level=1)).to_have_text("Case #1")
     check(page.get_by_role("heading", name="Case summary")).to_be_visible()
 

@@ -92,6 +92,7 @@ The API answers under `/api/...` (interactive docs at `/docs`). Its original unp
 ```
 
 - **Every page** shows a permanent "Synthetic data - demo only. Never upload real documents." notice bar (a "SYNTHETIC DATA - DEMO ONLY" banner in Streamlit) and a "Demo environment" label. The website's footer has a System status line: API and database, model, live or cache-first extraction, thresholds, public demo on or off.
+- **Names and times:** applicants appear by the name on their documents, such as "Arjun Mehta (demo applicant)", with their scenario as a second line. The profile ID appears only in a case's *Profile ID* row and in the API. Times are shown in Indian Standard Time, such as "28 Nov 2026, 4:37 pm IST"; the API keeps ISO timestamps.
 - **Accessibility:** WCAG 2.1 AA contrast in both colour modes, landmarks, one h1 per page, labelled form controls with required markers, statuses as text plus icon, and layouts that work at 320 px and at 200% zoom. The font (Source Sans 3, SIL Open Font License) is bundled and served by the app itself.
 - **Display rules:** ID numbers are always masked. Every extracted fact carries a badge saying where it came from: `live` or `cache` and the model, or "seed fixture" for seeded data.
 - **Errors:** failures show a short message, never a stack trace. Details stay in the server windows.

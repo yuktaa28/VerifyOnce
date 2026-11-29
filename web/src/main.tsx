@@ -8,6 +8,7 @@ import "@fontsource/source-sans-3/latin-ext-600.css";
 import "@fontsource/source-sans-3/latin-700.css";
 import "@fontsource/source-sans-3/latin-ext-700.css";
 import "./index.css";
+import { ApplicantsProvider } from "./components/applicants";
 import { Layout } from "./components/Layout";
 import { SystemProvider } from "./components/status";
 import { applySavedPrefs } from "./prefs";
@@ -24,6 +25,7 @@ applySavedPrefs();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <SystemProvider>
+      <ApplicantsProvider>
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
@@ -45,6 +47,7 @@ createRoot(document.getElementById("root")!).render(
           </Route>
         </Routes>
       </BrowserRouter>
+      </ApplicantsProvider>
     </SystemProvider>
   </StrictMode>,
 );

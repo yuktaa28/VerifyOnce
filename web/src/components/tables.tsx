@@ -1,4 +1,5 @@
 import { actorLabel, documentLabel, fieldLabel, formatTime, imageQualityLine, showValue } from "../format";
+import { useApplicants } from "./applicants";
 import type { AuditEvent, Decision, Fact, ImageQuality, PossibleScheme, RuleOutcome } from "../types";
 import { Alert, FactStatusBadge, Icon, SourceBadge, VerdictBadge, cx } from "./ui";
 
@@ -117,6 +118,7 @@ export function ExplanationBox({ decision, officer = false }: { decision: Decisi
 
 /** Verdict, reason and the rule table for one decision. */
 export function DecisionCard({ decision, officer = false, headingLevel = 3 }: { decision: Decision; officer?: boolean; headingLevel?: 3 | 4 }) {
+  const { person } = useApplicants();
   const tone = decision.verdict === "approve" ? "success" : decision.verdict === "reject" ? "error" : "warning";
   const H = headingLevel === 3 ? "h3" : "h4";
   return (
@@ -145,7 +147,7 @@ export function DecisionCard({ decision, officer = false, headingLevel = 3 }: { 
         <RuleTable outcomes={decision.rule_outcomes} />
       </div>
       <p className="text-sm text-muted">
-        Decided by {actorLabel(decision.decided_by)} · {formatTime(decision.created_at)} · decision #{decision.decision_id}
+        Decided by {actorLabel(decision.decided_by, person)} · {formatTime(decision.created_at)} · decision #{decision.decision_id}
         {decision.supersedes_decision_id ? ` (supersedes #${decision.supersedes_decision_id})` : ""}
       </p>
     </div>
@@ -252,6 +254,7 @@ export function QualityLine({ quality }: { quality: ImageQuality | null }) {
 
 /** Audit history: every step with actor and time. Decisions are never edited, only superseded. */
 export function AuditTimeline({ events }: { events: AuditEvent[] }) {
+  const { person } = useApplicants();
   if (!events.length) return <p className="text-muted">No events yet.</p>;
   return (
     <ol className="relative ml-2 space-y-5 border-l-2 border-edge pl-6">
@@ -269,7 +272,7 @@ export function AuditTimeline({ events }: { events: AuditEvent[] }) {
           <p className="font-semibold text-ink">{e.summary}</p>
           {e.reason ? <p className="mt-0.5 text-ink">Reason: “{e.reason}”</p> : null}
           <p className="text-sm text-muted">
-            {actorLabel(e.actor)} · <time dateTime={e.at}>{formatTime(e.at)}</time>
+            {actorLabel(e.actor, person)} · <time dateTime={e.at}>{formatTime(e.at)}</time>
           </p>
         </li>
       ))}

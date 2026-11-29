@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { PORTAL } from "../components/Layout";
+import { formatDate } from "../format";
 import { Icon, type IconName } from "../components/ui";
 
 const SERVICES: { to: string; title: string; body: string; icon: IconName }[] = [
@@ -32,9 +33,12 @@ const QUICK_LINKS = [
   { to: "/accessibility", label: "Accessibility statement" },
 ];
 
-function noticeDate(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
+const CAN_DO = [
+  { to: "/citizen/apply", text: "Check which schemes you qualify for, and apply with the documents already on file." },
+  { to: "/citizen/upload", text: "Upload your identity card, income certificate and marksheet once, and see what was read." },
+  { to: "/citizen/track", text: "Track each application and read the decision, rule by rule." },
+  { to: "/how-it-works", text: "Learn how decisions are made, and when an officer checks a case." },
+];
 
 export function Landing() {
   useEffect(() => {
@@ -59,6 +63,21 @@ export function Landing() {
                 Read the help guide
               </Link>
             </div>
+            <section aria-labelledby="can-do" className="mt-6 max-w-2xl border-t border-line pt-4">
+              <h2 id="can-do" className="text-lg font-bold">
+                What you can do here
+              </h2>
+              <ul className="mt-2 space-y-1.5">
+                {CAN_DO.map((item) => (
+                  <li key={item.to} className="flex gap-2">
+                    <span className="mt-1.5 text-accent">
+                      <Icon name="chevron" className="h-3.5 w-3.5" />
+                    </span>
+                    <Link to={item.to}>{item.text}</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           </div>
 
           <section className="panel self-start" aria-labelledby="notices">
@@ -71,7 +90,7 @@ export function Landing() {
               {NOTICES.map((n) => (
                 <li key={n.title} className="px-4 py-3 sm:px-5">
                   <p className="text-sm text-muted">
-                    <time dateTime={n.date}>{noticeDate(n.date)}</time> · <span className="font-semibold">{n.tag}</span>
+                    <time dateTime={n.date}>{formatDate(n.date)}</time> · <span className="font-semibold">{n.tag}</span>
                   </p>
                   <p className="text-ink">{n.title}</p>
                 </li>

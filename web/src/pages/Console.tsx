@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { formatTime, verdictLabel } from "../format";
 import type { QueueRow, Verdict } from "../types";
+import { useApplicants } from "../components/applicants";
 import { PORTAL } from "../components/Layout";
 import { OfficerIdentity, useOfficerName } from "../components/officer";
 import { AppStatusBadge, Loadable, PageHeader, Panel, VerdictBadge, cx, useAsync } from "../components/ui";
@@ -26,6 +27,7 @@ export function Console() {
   const verdictFilter = params.get("verdict") ?? "";
   const queue = useAsync<QueueRow[]>(() => api.queue(), []);
   const [officerName, setOfficerName] = useOfficerName();
+  const applicants = useApplicants();
 
   useEffect(() => {
     document.title = `Officer console · ${PORTAL}`;
@@ -148,8 +150,8 @@ export function Console() {
                         {shown.map((r) => (
                           <tr key={r.application_id}>
                             <th scope="row" className="min-w-[14rem] font-normal">
-                              <span className="font-bold whitespace-nowrap">
-                                #{r.application_id} {r.profile_id}
+                              <span className="font-bold">
+                                <span className="font-normal text-muted">#{r.application_id}</span> {applicants.name(r.profile_id)}
                               </span>
                               {r.profile_label ? <span className="block text-sm text-muted">{r.profile_label}</span> : null}
                             </th>
@@ -166,7 +168,7 @@ export function Console() {
                             </td>
                             <td className="tabular-nums">{r.unresolved_flags}</td>
                             <td>
-                              <Link to={`/console/case/${r.application_id}`} className="btn btn-secondary px-3" aria-label={`Open case ${r.application_id}, ${r.profile_id}`}>
+                              <Link to={`/console/case/${r.application_id}`} className="btn btn-secondary px-3" aria-label={`Open case ${r.application_id}, ${applicants.person(r.profile_id)}`}>
                                 Open
                               </Link>
                             </td>
@@ -179,7 +181,7 @@ export function Console() {
                     {shown.map((r) => (
                       <li key={r.application_id} className="border border-line p-4">
                         <p className="font-bold">
-                          #{r.application_id} {r.profile_id}
+                          <span className="font-normal text-muted">#{r.application_id}</span> {applicants.name(r.profile_id)}
                         </p>
                         {r.profile_label ? <p className="text-sm text-muted">{r.profile_label}</p> : null}
                         <p className="mt-1">{r.scheme_name}</p>
@@ -188,7 +190,7 @@ export function Console() {
                           <VerdictBadge verdict={r.verdict} />
                         </div>
                         <p className="mt-1 text-sm text-muted">{r.unresolved_flags} unresolved flag(s)</p>
-                        <Link to={`/console/case/${r.application_id}`} className="btn btn-secondary mt-3 w-full" aria-label={`Open case ${r.application_id}, ${r.profile_id}`}>
+                        <Link to={`/console/case/${r.application_id}`} className="btn btn-secondary mt-3 w-full" aria-label={`Open case ${r.application_id}, ${applicants.person(r.profile_id)}`}>
                           Open case
                         </Link>
                       </li>

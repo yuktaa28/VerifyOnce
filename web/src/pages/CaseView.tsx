@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { api } from "../api";
 import { actorLabel, documentLabel, fieldLabel, formatTime, showValue, verdictLabel } from "../format";
 import type { Audit, CaseDetail, Fact, Mismatch } from "../types";
+import { useApplicants } from "../components/applicants";
 import { PORTAL } from "../components/Layout";
 import { OfficerIdentity, useOfficerName } from "../components/officer";
 import { AuditTimeline, DecisionCard, FactsTable, ImageQualityTable } from "../components/tables";
@@ -31,6 +32,7 @@ export function CaseView() {
   const audit = useAsync<Audit>(() => (valid ? api.audit(id) : Promise.reject(new Error())), [id]);
   const [officerName, setOfficerName] = useOfficerName();
   const [notice, setNotice] = useState<string | null>(null);
+  const applicants = useApplicants();
 
   useEffect(() => {
     document.title = `Case ${valid ? `#${id}` : ""} · Officer console · ${PORTAL}`;
@@ -40,6 +42,7 @@ export function CaseView() {
     if (message) setNotice(message);
     void detail.reload();
     void audit.reload();
+    applicants.refresh(); // resolving evidence can verify the applicant's name
   };
 
   const crumbs = [{ label: "Officer console", to: "/console" }, { label: valid ? `Case #${id}` : "Case" }];
@@ -58,7 +61,7 @@ export function CaseView() {
   return (
     <>
       <PageHeader crumbs={crumbs} title={`Case #${id}`}>
-        {c ? `${c.scheme.name} · applicant profile ${c.profile_id}` : "Case record"}
+        {c ? `${c.scheme.name} · ${applicants.name(c.profile_id)}` : "Case record"}
       </PageHeader>
       <div className="wrap space-y-6 py-6">
         <Loadable loading={detail.loading && !c} error={detail.error} label="Loading the case…">
@@ -68,13 +71,22 @@ export function CaseView() {
                 <SummaryList
                   rows={[
                     { label: "Case number", value: `#${c.application_id}` },
-                    { label: "Applicant profile", value: <>{c.profile_id}{c.profile_label ? <span className="block text-muted">{c.profile_label}</span> : null}</> },
+                    {
+                      label: "Applicant",
+                      value: (
+                        <>
+                          {applicants.name(c.profile_id)}
+                          {c.profile_label ? <span className="block text-muted">{c.profile_label}</span> : null}
+                        </>
+                      ),
+                    },
+                    { label: "Profile ID", value: <span className="font-mono text-sm text-muted" data-profile-id-row="">{c.profile_id}</span> },
                     { label: "Scheme", value: `${c.scheme.name} (ruleset ${c.scheme.ruleset_version})` },
                     { label: "Status", value: <AppStatusBadge status={c.status} /> },
                     { label: "Decision on record", value: <VerdictBadge verdict={c.decision.verdict} /> },
                     ...(c.awaiting_officer_decision ? [{ label: "Suggested verdict", value: <VerdictBadge verdict={c.suggested_verdict} /> }] : []),
                     { label: "Unresolved evidence", value: `${c.unresolved_flags.length} flagged fact${c.unresolved_flags.length === 1 ? "" : "s"}` },
-                    { label: "Last decided", value: `${actorLabel(c.decision.decided_by)} · ${formatTime(c.decision.created_at)}` },
+                    { label: "Last decided", value: `${actorLabel(c.decision.decided_by, applicants.person)} · ${formatTime(c.decision.created_at)}` },
                   ]}
                 />
               </Panel>

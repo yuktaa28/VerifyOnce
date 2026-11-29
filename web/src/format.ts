@@ -105,18 +105,50 @@ export function imageQualityLine(q: ImageQuality | null | undefined): string {
   );
 }
 
-/** API timestamps are UTC; some carry no zone marker. */
+// --- Dates: one format everywhere, in Indian Standard Time ------------------------------
+// "28 Nov 2026, 4:37 pm IST". Built from numeric parts so the browser's language cannot
+// change it (for example "Sept" or "PM"). The API keeps ISO timestamps.
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const IST_PARTS = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Kolkata",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hourCycle: "h12",
+});
+
+function istParts(date: Date): Record<string, string> {
+  return Object.fromEntries(IST_PARTS.formatToParts(date).map((p) => [p.type, p.value]));
+}
+
+/** API timestamps are UTC; some carry no zone marker. Returns e.g. "28 Nov 2026, 4:37 pm IST". */
 export function formatTime(value: string | null | undefined): string {
   if (!value) return "—";
   const iso = /[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const p = istParts(date);
+  return `${Number(p.day)} ${MONTHS[Number(p.month) - 1]} ${p.year}, ${Number(p.hour)}:${p.minute} ${p.dayPeriod.toLowerCase()} IST`;
 }
 
-export function actorLabel(actor: string): string {
+/** A calendar date with no time, such as "2026-11-28", shown as "28 Nov 2026". */
+export function formatDate(isoDate: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
+  if (!m) return isoDate;
+  return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+}
+
+/** Who did something. Citizens are shown by name (never by profile ID) when a lookup is given. */
+export function actorLabel(actor: string, personName?: (profileId: string) => string): string {
   if (actor === "evaluator") return "Rules engine";
+  if (actor === "demo-reset") return "Demo setup";
   if (actor.startsWith("officer:")) return `${actor.slice("officer:".length)} (officer)`;
-  if (actor.startsWith("citizen:")) return `${actor.slice("citizen:".length)} (citizen)`;
+  if (actor.startsWith("citizen:")) {
+    const id = actor.slice("citizen:".length);
+    return `${personName ? personName(id) : id} (citizen)`;
+  }
   return actor;
 }

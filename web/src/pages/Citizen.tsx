@@ -3,6 +3,7 @@ import { Link, NavLink, useSearchParams } from "react-router-dom";
 import { ApiError, api, demoPin } from "../api";
 import { DOCUMENT_TYPES, documentLabel, formatTime, verdictLabel } from "../format";
 import type { Audit, Decision, DemoDocument, Profile, ProfileApplication, Scheme, UploadResult } from "../types";
+import { useApplicants } from "../components/applicants";
 import { PORTAL } from "../components/Layout";
 import { useSystem } from "../components/status";
 import { AuditTimeline, DecisionCard, FactsTable, PossibleSchemes, QualityLine } from "../components/tables";
@@ -98,6 +99,7 @@ function CitizenShell({ title, crumb, lead, children }: { title: string; crumb?:
 
 function ProfilePicker({ profileId, onChoose, compact }: { profileId: string; onChoose: (id: string) => void; compact: boolean }) {
   const profiles = useAsync(() => api.profiles(), []);
+  const applicants = useApplicants();
   const [newId, setNewId] = useState("");
   const [newError, setNewError] = useState<string | null>(null);
   const ids = { select: useId(), fresh: useId() };
@@ -115,7 +117,9 @@ function ProfilePicker({ profileId, onChoose, compact }: { profileId: string; on
 
   const known = profiles.data ?? [];
   const isNew = profileId && profiles.data && !known.some((p) => p.profile_id === profileId);
-  const label = known.find((p) => p.profile_id === profileId)?.label;
+  const selected = known.find((p) => p.profile_id === profileId);
+  const label = selected?.label;
+  const example = known.find((p) => p.profile_id === "seed-below-marks");
 
   return (
     <Panel title={compact ? "Applicant profile" : "Step 1: choose an applicant profile"} id="choose-profile">
@@ -130,17 +134,23 @@ function ProfilePicker({ profileId, onChoose, compact }: { profileId: string; on
               <option value="">Select a profile…</option>
               {known.map((p) => (
                 <option key={p.profile_id} value={p.profile_id}>
-                  {p.profile_id} · {p.documents} document{p.documents === 1 ? "" : "s"}
+                  {applicants.name(p.profile_id)}
                 </option>
               ))}
             </select>
             <span className="hint">
-              {label ? (
-                <>Selected: {label}</>
-              ) : (
+              {selected ? (
                 <>
-                  Seeded profiles already have verified documents. Try <strong>seed-below-marks</strong>.
+                  {label ? <>Scenario: {label}. </> : null}
+                  {selected.documents} document{selected.documents === 1 ? "" : "s"} on file.
                 </>
+              ) : example ? (
+                <>
+                  Demo applicants already have verified documents. Try <strong>{applicants.person(example.profile_id)}</strong> to see a
+                  rejection followed by a one-click fee waiver.
+                </>
+              ) : (
+                <>Demo applicants already have verified documents on file.</>
               )}
             </span>
           </div>
@@ -295,6 +305,7 @@ function clientCheck(file: File): string | null {
 function UploadForm({ profileId, onUploaded }: { profileId: string; onUploaded: () => void }) {
   const { status } = useSystem();
   const samples = useAsync<DemoDocument[]>(() => api.demoDocuments(), []);
+  const applicants = useApplicants();
   const [docType, setDocType] = useState<string>("marksheet");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -367,6 +378,7 @@ function UploadForm({ profileId, onUploaded }: { profileId: string; onUploaded: 
       setResult(uploaded);
       setNeedsPin(false);
       onUploaded();
+      applicants.refresh(); // a new profile, or a name read from this document
     } catch (exc) {
       setError(errorText(exc));
       if (exc instanceof ApiError && exc.status === 403) setNeedsPin(true);
@@ -376,6 +388,8 @@ function UploadForm({ profileId, onUploaded }: { profileId: string; onUploaded: 
   };
 
   const showPin = needsPin || (status?.own_uploads_need_pin && !!pin);
+  const sampleOwner = (folder: string) =>
+    applicants.byId.has(folder) ? applicants.person(folder) : folder === "prompt-injection" ? "hidden-instruction test" : "synthetic sample";
 
   return (
     <Panel title="Upload a document" id="upload">
@@ -464,7 +478,7 @@ function UploadForm({ profileId, onUploaded }: { profileId: string; onUploaded: 
             <option value="">{samples.data ? "Choose a synthetic sample…" : "Loading samples…"}</option>
             {samples.data?.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.label}
+                {documentLabel(d.document_type)} · {sampleOwner(d.case)}
                 {d.cached ? " · cached reading" : " · not cached"}
               </option>
             ))}

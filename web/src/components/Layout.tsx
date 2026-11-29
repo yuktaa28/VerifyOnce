@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { TEXT_SIZES, applyHighContrast, applyTextIndex, savedHighContrast, savedTextIndex, DEFAULT_TEXT_INDEX } from "../prefs";
+import { formatDate } from "../format";
 import { Icon, cx } from "./ui";
 import { useSystem } from "./status";
 
@@ -230,8 +231,7 @@ const FOOTER_COLUMNS = [
 ];
 
 function lastUpdated(): string {
-  const d = new Date(`${__LAST_UPDATED__}T00:00:00`);
-  return Number.isNaN(d.getTime()) ? __LAST_UPDATED__ : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  return formatDate(__LAST_UPDATED__);
 }
 
 function SystemStatus() {
