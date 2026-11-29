@@ -1,0 +1,2 @@
+# Optional: the legacy Streamlit UI (frontend/app.py) and its tests. Not needed for the website.
+streamlit==1.67.0

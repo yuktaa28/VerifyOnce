@@ -90,7 +90,7 @@ The citizen pages are available in English, Hindi (हिन्दी) and Marat
 
 ## Tests
 
-The main suite runs offline and needs no key, no `.env` and no Node: the model is mocked.
+The main suite runs offline and needs no key, no `.env` and no Node: the model is mocked. The legacy Streamlit tests are skipped unless `requirements-legacy.txt` is installed.
 
 ```powershell
 .venv\Scripts\python.exe -m pytest
@@ -196,7 +196,10 @@ What you see on the site:
 
 ## Legacy Streamlit UI
 
-**Legacy, kept only as a local fallback.** The Streamlit UI in `frontend/` came before the website. It has the citizen and officer pages but gets no new features, no translations and no portal design, and it sends no demo PIN, so run it with `PUBLIC_DEMO` off (the default). It needs the API running in a separate window:
+**Legacy, kept only as a local fallback.** The Streamlit UI in `frontend/` came before the website. It has the citizen and officer pages but gets no new features, no translations and no portal design, and it sends no demo PIN, so run it with `PUBLIC_DEMO` off (the default). It is not installed by default. Install it once, then run the API and the UI in two windows:
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements-legacy.txt
+```
 ```powershell
 .venv\Scripts\python.exe -m uvicorn backend.main:app --port 8000
 ```

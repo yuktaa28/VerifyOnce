@@ -1,9 +1,15 @@
-"""Smoke tests: every Streamlit page loads against the real API (in-process) without errors."""
+"""Smoke tests: every Streamlit page loads against the real API (in-process) without errors.
+
+The Streamlit UI is legacy and optional: these run only with requirements-legacy.txt installed.
+"""
 
 from __future__ import annotations
 
 import pytest
-from streamlit.testing.v1 import AppTest
+
+pytest.importorskip("streamlit", reason="legacy Streamlit UI not installed (pip install -r requirements-legacy.txt)")
+
+from streamlit.testing.v1 import AppTest  # noqa: E402
 
 from backend.config import REPO_ROOT
 from frontend import api

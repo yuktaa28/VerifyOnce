@@ -120,8 +120,9 @@ Visitors can then upload only the cached sample documents, and officer actions a
 
 ## Legacy Streamlit fallback
 
-The legacy Streamlit UI still works against the same API: start `scripts\serve.py` (or `uvicorn backend.main:app --port 8000`), then:
+The legacy Streamlit UI still works against the same API: start `scripts\serve.py` (or `uvicorn backend.main:app --port 8000`), then install it once and run it:
 ```powershell
+.venv\Scripts\python.exe -m pip install -r requirements-legacy.txt
 .venv\Scripts\python.exe -m streamlit run frontend\app.py --server.port 8501
 ```
 Open http://localhost:8501 and set the sidebar *Officer name*. Use it with `PUBLIC_DEMO` off (the default).
