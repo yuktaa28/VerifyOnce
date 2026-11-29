@@ -1,0 +1,26 @@
+{
+  "prompt_version": "2026-11-23.1",
+  "provider": "gemini",
+  "requested_model": "gemini-3.5-flash-lite",
+  "served_model": "gemini-3.5-flash-lite",
+  "document_type": "income_certificate",
+  "sha256": "b9e9b738b51f0d99f0ee5f8e0dc5f0912521ade7cdacbb35a27dc20ef2c2b2d8",
+  "readings": {
+    "name": {
+      "confidence": 1.0,
+      "value": "Kavya Nair"
+    },
+    "state": {
+      "confidence": 1.0,
+      "value": "Kerala"
+    },
+    "annual_income_inr": {
+      "confidence": 1.0,
+      "value": 280000
+    }
+  },
+  "raw_responses": [
+    "{\"name\": {\"value\": \"Kavya Nair\", \"confidence\": 1}, \"state\": {\"value\": \"Kerala\", \"confidence\": 1}, \"annual_income_inr\": {\"value\": 280000, \"confidence\": 1}}"
+  ],
+  "extracted_at": "2026-11-24T08:39:06.160593+00:00"
+}

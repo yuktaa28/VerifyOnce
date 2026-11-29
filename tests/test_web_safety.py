@@ -374,25 +374,89 @@ def test_root_explains_how_to_build_when_the_site_is_missing(settings, tmp_path)
 # --- scripts/serve.py ---------------------------------------------------------------------
 
 
-def test_serve_rebuilds_only_when_the_site_is_missing_or_stale(tmp_path):
-    import os
+def _serve_module():
     import sys
 
     sys.path.insert(0, str(config.REPO_ROOT / "scripts"))
     import serve
 
+    return serve
+
+
+def test_serve_rebuilds_only_when_the_sources_changed(tmp_path):
+    serve = _serve_module()
     web = tmp_path / "web"
     (web / "src").mkdir(parents=True)
     source = web / "src" / "main.tsx"
-    source.write_text("x", encoding="utf-8")
+    source.write_bytes(b"line one\nline two\n")
     assert serve.needs_build(web) is True  # nothing built yet
 
     (web / "dist").mkdir()
-    index = web / "dist" / "index.html"
-    index.write_text("<!doctype html>", encoding="utf-8")
-    os.utime(source, (1_000_000, 1_000_000))
-    os.utime(index, (2_000_000, 2_000_000))
-    assert serve.needs_build(web) is False  # build is newer than the sources
+    (web / "dist" / "index.html").write_text("<!doctype html>", encoding="utf-8")
+    assert serve.needs_build(web) is True  # built, but with no record of the sources
+    (web / "dist" / serve.HASH_FILE).write_text(serve.source_hash(web) + "\n", encoding="utf-8")
+    assert serve.needs_build(web) is False
 
-    os.utime(source, (3_000_000, 3_000_000))
-    assert serve.needs_build(web) is True  # a source changed after the build
+    source.write_bytes(b"line one\r\nline two\r\n")  # a Windows checkout of the same commit
+    assert serve.needs_build(web) is False
+    source.touch()  # a newer timestamp alone is not a change
+    assert serve.needs_build(web) is False
+
+    source.write_bytes(b"line one\nline 2\n")
+    assert serve.needs_build(web) is True
+
+
+def test_serve_uses_the_committed_build_when_node_is_missing(tmp_path):
+    serve = _serve_module()
+    web = tmp_path / "web"
+    (web / "src").mkdir(parents=True)
+    (web / "src" / "main.tsx").write_text("x", encoding="utf-8")
+    assert serve.plan(web, have_node=False) == "missing"
+    assert serve.plan(web, have_node=True) == "build"
+
+    (web / "dist").mkdir()
+    (web / "dist" / "index.html").write_text("<!doctype html>", encoding="utf-8")
+    (web / "dist" / serve.HASH_FILE).write_text(serve.source_hash(web), encoding="utf-8")
+    assert serve.plan(web, have_node=False) == "serve"
+    assert serve.plan(web, have_node=True) == "serve"
+    assert serve.plan(web, have_node=True, force=True) == "build"
+    assert serve.plan(web, have_node=False, force=True) == "missing"
+
+    (web / "src" / "main.tsx").write_text("y", encoding="utf-8")
+    assert serve.plan(web, have_node=False) == "serve-stale"
+    assert serve.plan(web, have_node=True) == "build"
+    assert serve.plan(web, have_node=True, never=True) == "serve"
+
+
+def test_committed_website_build_matches_the_sources():
+    """web/dist is committed so the app runs without Node; it must be built from these sources."""
+    serve = _serve_module()
+    dist = config.REPO_ROOT / "web" / "dist"
+    assert serve.built_hash() == serve.source_hash(), "web/dist is out of date: run scripts\\serve.py --build"
+    assert (dist / "index.html").is_file()
+    for lang in ("en", "hi", "mr"):
+        assert (dist / "locales" / f"{lang}.json").read_bytes().replace(b"\r\n", b"\n") == (
+            config.REPO_ROOT / "web" / "public" / "locales" / f"{lang}.json").read_bytes().replace(b"\r\n", b"\n")
+    fonts = {p.name.split("-normal")[0] for p in (dist / "assets").glob("*.woff2")}
+    assert any(f.startswith("source-sans-3-latin-") for f in fonts)
+    assert any(f.startswith("noto-sans-devanagari-devanagari-") for f in fonts)
+    assert (dist / "licenses" / "noto-sans-devanagari-OFL.txt").is_file()
+
+
+def test_serve_turns_on_the_cache_only_without_a_key(monkeypatch):
+    serve = _serve_module()
+    monkeypatch.setattr(config, "load_env_file", lambda *a, **k: None)
+    monkeypatch.setenv("EXTRACTION_PROVIDER", "gemini")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("EXTRACTION_USE_CACHE", raising=False)
+    assert serve.use_cache_without_key() is True
+    assert config.Settings.from_env().extraction_use_cache is True
+
+    monkeypatch.setenv("EXTRACTION_USE_CACHE", "0")  # an explicit choice is kept
+    assert serve.use_cache_without_key() is False
+    assert config.Settings.from_env().extraction_use_cache is False
+
+    monkeypatch.delenv("EXTRACTION_USE_CACHE")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-value-not-a-key")
+    assert serve.use_cache_without_key() is False
+    assert "EXTRACTION_USE_CACHE" not in __import__("os").environ

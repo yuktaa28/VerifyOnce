@@ -1,6 +1,8 @@
 # Python
 .venv/
+venv/
 __pycache__/
+*.pyc
 .pytest_cache/
 
 # Secrets: .env and any copy of it (.env.txt, .env.local, ...), but keep the template
@@ -9,13 +11,25 @@ __pycache__/
 *.env
 !.env.example
 
-# Databases
+# Databases (the demo database is rebuilt with scripts/demo_reset.py)
 *.db
+*.db-journal
+*.sqlite
 *.sqlite3
 
-# Extraction cache
-data/cache/
+# Node packages (web/dist, the built website, IS committed so the app runs without Node)
+node_modules/
 
-# Website build and packages (rebuilt with: cd web; npm install; npm run build)
-web/node_modules/
-web/dist/
+# Test and tool output
+test-results/
+playwright-report/
+.claude/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# data/cache/ IS committed: real model readings of the synthetic demo documents, so the
+# demo runs without an API key (EXTRACTION_USE_CACHE=1).

@@ -1,0 +1,30 @@
+{
+  "prompt_version": "2026-11-23.1",
+  "provider": "gemini",
+  "requested_model": "gemini-3.5-flash-lite",
+  "served_model": "gemini-3.5-flash-lite",
+  "document_type": "identity_card",
+  "sha256": "7f1effb650b2c92aa4f1dbc4f6879a87eb91933deadb5545e0d3480fe068a0fb",
+  "readings": {
+    "name": {
+      "confidence": 1.0,
+      "value": "Arjun Mehta"
+    },
+    "date_of_birth": {
+      "confidence": 1.0,
+      "value": "2006-07-21"
+    },
+    "state": {
+      "confidence": 1.0,
+      "value": "Maharashtra"
+    },
+    "id_last4": {
+      "confidence": 1.0,
+      "value": "3390"
+    }
+  },
+  "raw_responses": [
+    "{\n  \"name\": {\n    \"value\": \"Arjun Mehta\",\n    \"confidence\": 1\n  },\n  \"date_of_birth\": {\n    \"value\": \"2006-07-21\",\n    \"confidence\": 1\n  },\n  \"state\": {\n    \"value\": \"Maharashtra\",\n    \"confidence\": 1\n  },\n  \"id_last4\": {\n    \"value\": \"3390\",\n    \"confidence\": 1\n  }\n}"
+  ],
+  "extracted_at": "2026-11-28T09:18:20.235038+00:00"
+}

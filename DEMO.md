@@ -9,11 +9,11 @@ From the `VerifyOnce` folder:
 ```powershell
 .venv\Scripts\python.exe scripts\demo_reset.py
 ```
-Then start the whole app (website and API) in one window. It builds the website first if needed:
+Then start the whole app (website and API) in one window. It serves the committed website build (and rebuilds it only if Node is installed and `web/` changed). With no API key it uses the cache of real readings:
 ```powershell
 .venv\Scripts\python.exe scripts\serve.py
 ```
-Finally, in a second window, check everything:
+Finally, in a second window, check everything (preflight expects a `.env` with a key):
 ```powershell
 .venv\Scripts\python.exe scripts\preflight.py
 ```
@@ -118,9 +118,9 @@ $env:PUBLIC_DEMO="1"; $env:DEMO_PIN="<choose one>"; .venv\Scripts\python.exe scr
 ```
 Visitors can then upload only the cached sample documents, and officer actions ask for the PIN (enter it next to *Officer name*). Viewing is open to everyone.
 
-## Streamlit fallback
+## Legacy Streamlit fallback
 
-The Streamlit UI still works against the same API: start `scripts\serve.py` (or `uvicorn backend.main:app --port 8000`), then:
+The legacy Streamlit UI still works against the same API: start `scripts\serve.py` (or `uvicorn backend.main:app --port 8000`), then:
 ```powershell
 .venv\Scripts\python.exe -m streamlit run frontend\app.py --server.port 8501
 ```
@@ -131,11 +131,11 @@ Open http://localhost:8501 and set the sidebar *Officer name*. Use it with `PUBL
 | Problem | What to do |
 |---|---|
 | The System status line says **API unreachable** | Start `scripts\serve.py`, then reload the page. Run `scripts\preflight.py`. |
-| `http://127.0.0.1:8000` says **the website is not built yet** | Run `scripts\serve.py --build`, or `cd web; npm ci; npm run build`. Needs Node.js. |
+| `http://127.0.0.1:8000` says **the website is not built yet** | Restore the committed build with `git checkout -- web/dist`, or rebuild it with `scripts\serve.py --build-only` (needs Node.js). |
 | An upload shows **Gemini API error 503 UNAVAILABLE** or **quota or rate limit reached (HTTP 429)** | The app already retried (2s, 5s). Every field is flagged and the document goes to an officer: say so. It's the designed behaviour. For the rest of the demo, switch to the cache (next row). |
 | Model slow or down, or no internet | In the `serve.py` window press Ctrl+C, run `$env:EXTRACTION_USE_CACHE="1"`, then start `scripts\serve.py` again in the same window. The 16 demo documents are now served from the cache and labelled **cache**. Say so. |
 | **Too many uploads** or **Too many applications** | The per-IP rate limit. Wait the number of seconds shown, or restart `serve.py`. |
-| Preflight says **Demo cache: n of 16** | Run `scripts\prime_cache.py` before the demo (needs the API key and internet). Re-run it to retry any failures; cached files are skipped. |
+| Preflight says **Demo cache: n of 16** | The cache is committed in `data/cache/`: restore it with `git checkout -- data/cache`. Or run `scripts\prime_cache.py` (needs the API key and internet); cached files are skipped. |
 | Preflight says the database **is from an older version** | Run `scripts\demo_reset.py`, then restart `serve.py`. |
 | The queue does not show two cases | Run `scripts\demo_reset.py` (without `--clean`) and refresh. |
 | Anything else | `scripts\demo_reset.py`, restart `serve.py`, refresh. Details are in the server window, never on screen. |

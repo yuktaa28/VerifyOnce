@@ -1,0 +1,26 @@
+{
+  "prompt_version": "2026-11-23.1",
+  "provider": "gemini",
+  "requested_model": "gemini-3.5-flash-lite",
+  "served_model": "gemini-3.5-flash-lite",
+  "document_type": "income_certificate",
+  "sha256": "514c62d68a8e5f6ccadb42a24530d94f6a9504346567870bb8a4b01f16e22d2b",
+  "readings": {
+    "name": {
+      "confidence": 1.0,
+      "value": "Ravi Patil"
+    },
+    "state": {
+      "confidence": 1.0,
+      "value": "Karnataka"
+    },
+    "annual_income_inr": {
+      "confidence": 1.0,
+      "value": 240000
+    }
+  },
+  "raw_responses": [
+    "{\n  \"name\": {\n    \"value\": \"Ravi Patil\",\n    \"confidence\": 1\n  },\n  \"state\": {\n    \"value\": \"Karnataka\",\n    \"confidence\": 1\n  },\n  \"annual_income_inr\": {\n    \"value\": 240000,\n    \"confidence\": 1\n  }\n}"
+  ],
+  "extracted_at": "2026-11-28T09:18:06.694402+00:00"
+}

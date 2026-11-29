@@ -1,0 +1,26 @@
+{
+  "prompt_version": "2026-11-23.1",
+  "provider": "gemini",
+  "requested_model": "gemini-3.5-flash-lite",
+  "served_model": "gemini-3.5-flash-lite",
+  "document_type": "marksheet",
+  "sha256": "fa4af051667de9b5fbb06310a08b017e6e6f17e98efe64698f1ccb664fe10ab6",
+  "readings": {
+    "name": {
+      "confidence": 1.0,
+      "value": "Arjun Mehta"
+    },
+    "date_of_birth": {
+      "confidence": 1.0,
+      "value": "2006-07-21"
+    },
+    "marks_percent": {
+      "confidence": 1.0,
+      "value": 52
+    }
+  },
+  "raw_responses": [
+    "{\n  \"name\": {\n    \"value\": \"Arjun Mehta\",\n    \"confidence\": 1\n  },\n  \"date_of_birth\": {\n    \"value\": \"2006-07-21\",\n    \"confidence\": 1\n  },\n  \"marks_percent\": {\n    \"value\": 52,\n    \"confidence\": 1\n  }\n}"
+  ],
+  "extracted_at": "2026-11-24T08:06:08.357335+00:00"
+}

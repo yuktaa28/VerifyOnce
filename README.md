@@ -1,32 +1,138 @@
 # VerifyOnce
 
-Verify a citizen once, then reuse that verification for every scheme. Citizens upload their documents one time to build a verified profile. A vision model (Gemini, on Google's free tier) reads the fields from each document image. Deterministic checks then verify or flag every fact, and plain rules decide each application, citing the documents behind every decision. An officer reviews only the uncertain cases and signs off every one of them.
+Citizens prove the same facts again and again: the same identity card, income certificate and marksheet for every scheme they apply to. VerifyOnce verifies those documents once and reuses the result for every scheme. A vision model (Gemini, on Google's free tier) reads the fields from each document image. Plain code then verifies or flags every field, rules written in YAML decide each application and cite the documents behind the decision, and an officer reviews only the uncertain cases and signs off every one of them. When a citizen is turned down for one scheme, the site suggests the others they may qualify for, and they can apply with the same verified documents, no re-upload.
 
 Built for Homingo Hackathon Edition 01, Automation track, problem statement B2: AI for the government office. **All people, documents and schemes in this repo are fictional.**
 
-## Contents
+> **Demo video: TODO.** Add the link here before submitting.
+
+> **Screenshot: TODO.** Add `docs/screenshot.png` (the home page, or an application result with its rule table), then replace this line with `![VerifyOnce Citizen Service Portal](docs/screenshot.png)`.
+
+## Run it in 5 minutes without any API key
+
+You need Git and Python 3.13. You do **not** need an API key, a `.env` file or Node.js: Gemini's readings of the 16 synthetic demo documents are committed in `data/cache/`, and the built website is committed in `web/dist/`.
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/yuktaa28/VerifyOnce.git
+cd VerifyOnce
+py -3.13 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe scripts\demo_reset.py
+.venv\Scripts\python.exe scripts\serve.py
+```
+
+**macOS or Linux**
+
+```bash
+git clone https://github.com/yuktaa28/VerifyOnce.git
+cd VerifyOnce
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python scripts/demo_reset.py
+.venv/bin/python scripts/serve.py
+```
+
+Open http://127.0.0.1:8000. If port 8000 is taken, add `--port 8080` to the last command and open that port instead.
+
+**`EXTRACTION_USE_CACHE=1` is the setting for evaluators.** With no key set, `serve.py` turns it on for the run and says so when it starts: uploads of the 16 demo documents are answered from `data/cache/`, and the site badges those readings `cache`. Stop the server with Ctrl+C. To go back to the starting state, stop it, run `demo_reset.py` again, and start `serve.py` again.
+
+Then try the main flow (about a minute):
+
+1. **Check eligibility and apply** → *Profile* → **Arjun Mehta (demo applicant)** → **Apply** next to *State Student Scholarship*. The result is **Not eligible**: his marks, 52%, are below the 60% minimum.
+2. Click **Apply for Income-Based Fee Waiver** in the green *You may qualify for* box. **Approved**, with the same documents and no re-upload.
+3. **Officer console** → **Open** Ishan Rao's case. His income certificate spells his name differently, so the case waits for an officer.
+4. **Citizen services** → **Upload documents** → *Or start a new profile*: type `demo-judge`, **Start**. Under *Or use a sample document*, pick one, then **Upload and read**. Its fields come from the cache (badged `cache`) and are verified or flagged.
+5. Top bar → *Language* → **हिन्दी** or **मराठी**.
+
+[DEMO.md](DEMO.md) has the full click-through and the 3-minute demo script.
+
+## How it works
+
+1. **Upload once.** A citizen uploads an identity card, an income certificate and a marksheet (PNG or JPG, at most 3 MB).
+2. **Read.** Gemini reads each image into a fixed JSON schema. Every field gets a value (empty if unreadable, never guessed) and a confidence. Text inside a document is treated as data, never as instructions.
+3. **Verify.** Plain code checks every field: validators (dates, amounts, ranges), an image-quality check (sharpness and contrast, measured without a model), a comparison across documents (is the name the same on all three?) and a confidence cutoff. Each field ends up *verified* or *flagged*, with the reason.
+4. **Decide.** Rules in `schemes/*.yaml` decide each application. Evidence that cannot be trusted sends it to review; otherwise a failing rule rejects it and passing rules approve it. The model never decides.
+5. **Review.** An officer works only the review cases: resolves each flagged field with a typed reason, then approves, rejects or overrides. Every step goes into an append-only audit trail.
+6. **Reuse.** The verified profile is reused for every other scheme. A rejection comes with the schemes the citizen may still qualify for.
+
+More detail below: [How a document becomes facts](#how-a-document-becomes-facts), [How decisions are made](#how-decisions-are-made), [Officer rules](#officer-rules) and the [architecture diagram](#architecture).
+
+## What's real, what's cached, what's seeded
+
+| Part | In the no-key demo | Where |
+|---|---|---|
+| Eligibility rules and verdicts | **Real.** Deterministic code evaluates every application as you submit it. | `schemes/*.yaml`, `backend/evaluator.py` |
+| Verification: validators, image quality, cross-document checks | **Real.** Runs on every upload. | `backend/verification.py`, `backend/image_quality.py` |
+| Officer workflow and audit trail | **Real.** Stored in a local SQLite database. | `backend/officer.py` |
+| Reading the 16 synthetic sample documents | **Cached.** Real Gemini replies (`gemini-3.5-flash-lite`) recorded by `scripts/prime_cache.py`. An entry is used only if its values match the model's recorded reply. Badged `cache` on the site. | `data/cache/` |
+| Reading any other upload | **Live, with a key.** With no key, its fields are stored empty and flagged ("GEMINI_API_KEY is not set") and the document goes to officer review. | `backend/extraction.py` |
+| The five demo applicants and the two cases awaiting review | **Seeded.** `demo_reset.py` loads fixed values, so no model runs for them. Badged `seed fixture`. | `backend/seed.py` |
+| People, documents and schemes | **Fictional.** Synthetic, watermarked images. | `data/documents/` |
+| Decision explanations | **Rule tables and templates.** Generated explanations are off by default (`EXPLANATIONS_ENABLED=0`). | `backend/explanations.py` |
+
+## Languages
+
+The citizen pages are available in English, Hindi (हिन्दी) and Marathi (मराठी). The Hindi and Marathi translations were written for this demo and **have not been professionally reviewed**. [translations-review.md](translations-review.md) lists every string side by side for a reviewer. English is the reference and the fallback for anything without a translation, and the officer console stays in English.
+
+## Limitations and responsible use
+
+- **Synthetic data only.** Every person, document and scheme here is fictional. **Never upload real personal data or real identity documents.**
+- **Human review for uncertain cases.** Missing, unreadable, low-confidence, blurry or conflicting evidence always goes to an officer. The system never rejects on evidence it does not trust.
+- **Deterministic rules decide eligibility.** The model only reads fields from documents. Rules in YAML files decide every verdict, and the optional explanations never change one.
+- **Officer sign-off ends every review case.** A case sent to review closes only with an officer's approve, reject or override, recorded with a typed reason in an append-only audit trail.
+- **Image-quality thresholds are tuned on synthetic images.** Real phone photos and scans may need the thresholds retuned.
+- **Model confidence is not trusted on its own.** In testing, the model gave the same 0.8 to correct and incorrect readings of a blurry scan. Deterministic checks (validators, image quality, cross-document comparison) decide what is flagged.
+- **A free-tier model's availability and limits can change.** Models get overloaded (503), quotas run out (429), and models are retired or closed to new accounts. The app retries, then sends documents to review. Demo documents can be served from a cache of real runs.
+- **Hidden instructions in documents.** The prompt ignores them and the schema refuses extra fields. A model that obeyed an instruction while keeping to the schema would not be caught by the schema alone.
+- **No authentication.** Officer identity is a typed name; on a public demo, officer actions need a shared demo PIN. Rate limits are per server process and reset on restart. This is a demo, not a production system.
+
+## Tests
+
+The main suite runs offline and needs no key, no `.env` and no Node: the model is mocked.
+
+```powershell
+.venv\Scripts\python.exe -m pytest
+```
+On macOS or Linux: `.venv/bin/python -m pytest`.
+
+Opt-in extras:
+
+- **Browser tests** (free). They drive the Microsoft Edge or Google Chrome already installed, so there is no browser download. They check every page's structure (one h1, breadcrumb, header, notice, footer), that no page scrolls sideways at 375 or 320 px, the text-size, high-contrast, skip-link and language controls, labelled form controls, the reject-then-fee-waiver and officer flows, and the Hindi and Marathi pages (the `lang` attribute, translated headings and verdicts, the English fallback for a missing key or an unknown backend sentence, and that the officer console stays English).
+  ```powershell
+  .venv\Scripts\python.exe -m pip install -r requirements-e2e.txt
+  .venv\Scripts\python.exe -m pytest -m e2e --run-e2e
+  ```
+- **Live model tests**: 3 real Gemini calls, so they need `GEMINI_API_KEY` (see [Setup with an API key](#setup-with-an-api-key-optional)).
+  ```powershell
+  .venv\Scripts\python.exe -m pytest -m live --run-live -s
+  ```
+- **TypeScript check** (needs Node.js): `cd web; npm ci; npm run typecheck; cd ..`
+
+## Reference
 
 1. [What it does](#what-it-does)
 2. [Architecture](#architecture)
-3. [Setup (Windows PowerShell)](#setup-windows-powershell)
+3. [Setup with an API key (optional)](#setup-with-an-api-key-optional)
 4. [Run the app](#run-the-app)
-5. [Public demo safety](#public-demo-safety)
-6. [Demo day](#demo-day)
-7. [How a document becomes facts](#how-a-document-becomes-facts)
-8. [How decisions are made](#how-decisions-are-made)
-9. [Officer rules](#officer-rules)
-10. [Add a scheme](#add-a-scheme)
-11. [Optional explanations](#optional-explanations)
-12. [Scripts](#scripts)
-13. [API](#api)
-14. [Seed cases and documents](#seed-cases-and-documents)
-15. [Configuration](#configuration)
-16. [Tests](#tests)
-17. [Limitations and responsible use](#limitations-and-responsible-use)
+5. [Legacy Streamlit UI](#legacy-streamlit-ui)
+6. [Public demo safety](#public-demo-safety)
+7. [Demo day](#demo-day)
+8. [How a document becomes facts](#how-a-document-becomes-facts)
+9. [How decisions are made](#how-decisions-are-made)
+10. [Officer rules](#officer-rules)
+11. [Add a scheme](#add-a-scheme)
+12. [Optional explanations](#optional-explanations)
+13. [Scripts](#scripts)
+14. [API](#api)
+15. [Seed cases and documents](#seed-cases-and-documents)
+16. [Configuration](#configuration)
+17. [Licence](#licence)
 
 ## What it does
 
-The public website (React, served by the API itself) is styled as a government service portal: the "VerifyOnce Citizen Service Portal" of a fictional "Department of Citizen Services (Demo)", with an original shield seal (no real emblem, flag or department). It has a home page, citizen services (upload documents, apply for schemes, track applications), an officer console, How it works, Help, and accessibility, privacy, terms, contact and sitemap pages. Every page has text-size (A-, A, A+), high-contrast and language controls (English, हिन्दी, मराठी), a skip link and a breadcrumb trail. A Streamlit UI remains as a local fallback.
+The public website (React, served by the API itself) is styled as a government service portal: the "VerifyOnce Citizen Service Portal" of a fictional "Department of Citizen Services (Demo)", with an original shield seal (no real emblem, flag or department). It has a home page, citizen services (upload documents, apply for schemes, track applications), an officer console, How it works, Help, and accessibility, privacy, terms, contact and sitemap pages. Every page has text-size (A-, A, A+), high-contrast and language controls (English, हिन्दी, मराठी), a skip link and a breadcrumb trail. An older Streamlit UI is kept as a [legacy fallback](#legacy-streamlit-ui).
 
 - **Citizen:** pick or create a profile and upload an ID card, income certificate and marksheet once (drag and drop, PNG or JPG up to 3 MB, or one of the synthetic samples). Each field is shown with its confidence, its status (verified or flagged) and the plain reason for any flag.
 - **Apply:** apply for any scheme. The answer comes with a rule-by-rule table. If a scheme rejects you, the app suggests others you may qualify for, and you can apply with the same verified profile and no re-upload.
@@ -38,7 +144,7 @@ The public website (React, served by the API itself) is styled as a government s
 ```mermaid
 flowchart LR
     site["Website (React + Tailwind)<br/>served at /"] -->|"/api"| api
-    streamlit["Streamlit UI<br/>(local fallback)"] -->|HTTP| api
+    streamlit["Streamlit UI<br/>(legacy fallback)"] -->|HTTP| api
     subgraph api["FastAPI: one process serves the site and /api"]
         direction LR
         extract["Extraction<br/>Gemini free tier"] --> verify["Verification<br/>validators, image quality,<br/>cross-document checks"]
@@ -53,50 +159,51 @@ flowchart LR
     decisions --- db[("SQLite")]
 ```
 
-## Setup (Windows PowerShell)
+## Setup with an API key (optional)
 
-Python 3.11 or newer (developed on 3.13) and, to build the website, Node.js 20.19 or newer (free; developed on 24). From the `VerifyOnce` folder:
+The quick start above needs no key. A free key from Google AI Studio lets the app read your own synthetic images live. After the quick start, in the `VerifyOnce` folder:
 
 ```powershell
-py -3.13 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
 copy .env.example .env
-.venv\Scripts\python.exe scripts\demo_reset.py
+```
+(`cp .env.example .env` on macOS or Linux.) Open `.env` and paste the key on the GEMINI_API_KEY line, right after the equals sign. `.env` is git-ignored: never commit it. Then check the setup; preflight reports PASS/FAIL for each check and never prints the key:
+```powershell
 .venv\Scripts\python.exe scripts\preflight.py
 ```
-
-After `copy`, open `.env` and paste a free key from Google AI Studio on the GEMINI_API_KEY line, right after the equals sign. `.env` is git-ignored: never commit it. Preflight reports PASS/FAIL for each check and never prints the key.
+The template keeps `EXTRACTION_USE_CACHE=1`, so the demo documents are still answered from the cache and only other uploads call Gemini. Set it to `0` to read everything live.
 
 ## Run the app
 
-One command, from the `VerifyOnce` folder. It builds the website if `web\dist` is missing or out of date, then serves the website and the API together on http://127.0.0.1:8000:
+`scripts\serve.py` serves the website and the API together on http://127.0.0.1:8000, from the `VerifyOnce` folder:
 ```powershell
 .venv\Scripts\python.exe scripts\serve.py
 ```
-Options: `--port 8080`, `--build` (always rebuild), `--no-build`.
+Options: `--port 8080`, `--host`, `--build` (always rebuild first), `--no-build` (never rebuild), `--build-only` (rebuild, then exit).
 
-To build the website by hand:
-```powershell
-cd web; npm ci; npm run build; cd ..
-```
-The API answers under `/api/...` (interactive docs at `/docs`). Its original unprefixed paths still answer, for the Streamlit UI and earlier scripts.
+- **Node.js is optional.** The built website is committed in `web/dist/`, together with a hash of the sources it was built from (`web/dist/.source-hash`). If Node.js 20.19 or newer is installed and the files in `web/` no longer match that hash, `serve.py` rebuilds the site first (`npm ci` if needed, then `npm run build`). Without Node it serves the committed build.
+- **After changing anything in `web/`**, run `scripts\serve.py --build-only` and commit `web/dist` with your change. A test fails if the committed build does not match the sources.
+- The API answers under `/api/...` (interactive docs at `/docs`). Its original unprefixed paths still answer, for the Streamlit UI and earlier scripts.
+- **Website development** with live reload, in two windows: start the API (`.venv\Scripts\python.exe -m uvicorn backend.main:app --port 8000`), then `cd web; npm run dev` and open http://localhost:5173 (it forwards `/api` to port 8000).
 
-**Website development** with live reload, in two windows: start the API (first command below), then `cd web; npm run dev` and open http://localhost:5173 (it forwards `/api` to port 8000).
+What you see on the site:
 
-**Streamlit fallback**, in two windows:
+- **Every page** shows a permanent "Synthetic data - demo only. Never upload real documents." notice bar and a "Demo environment" label. The footer has a System status line: API and database, model, live or cache-first extraction, thresholds, public demo on or off.
+- **Languages:** citizen pages are available in English, Hindi and Marathi. The choice is saved in the browser and sets the page's `lang`. All strings live in `web/public/locales/{en,hi,mr}.json`; English is the reference and the fallback for any missing key. Verdict reasons, rule results and flags come from the backend in English: the site matches each sentence to a template in the same files (`msg.*` keys) and fills in the same values, or shows the English original if no template fits. Nothing is machine-translated at run time. The officer console, case histories, rule IDs, profile IDs and the `live`/`cache`/`seed fixture` badges stay in English. Noto Sans Devanagari (SIL Open Font License) is bundled. Proofreading table: [translations-review.md](translations-review.md), regenerated with `.venv\Scripts\python.exe scripts\translations_review.py`.
+- **Names and times:** applicants appear by the name on their documents, such as "Arjun Mehta (demo applicant)", with their scenario as a second line. The profile ID appears only in a case's *Profile ID* row and in the API. Times are shown in Indian Standard Time, such as "28 Nov 2026, 4:37 pm IST"; the API keeps ISO timestamps.
+- **Accessibility:** WCAG 2.1 AA contrast in both colour modes, landmarks, one h1 per page, labelled form controls with required markers, statuses as text plus icon, and layouts that work at 320 px and at 200% zoom. The font (Source Sans 3, SIL Open Font License) is bundled and served by the app itself.
+- **Display rules:** ID numbers are always masked. Every extracted fact carries a badge saying where it came from: `live` or `cache` and the model, or "seed fixture" for seeded data.
+- **Errors:** failures show a short message, never a stack trace. Details stay in the server windows.
+
+## Legacy Streamlit UI
+
+**Legacy, kept only as a local fallback.** The Streamlit UI in `frontend/` came before the website. It has the citizen and officer pages but gets no new features, no translations and no portal design, and it sends no demo PIN, so run it with `PUBLIC_DEMO` off (the default). It needs the API running in a separate window:
 ```powershell
 .venv\Scripts\python.exe -m uvicorn backend.main:app --port 8000
 ```
 ```powershell
 .venv\Scripts\python.exe -m streamlit run frontend\app.py --server.port 8501
 ```
-
-- **Every page** shows a permanent "Synthetic data - demo only. Never upload real documents." notice bar (a "SYNTHETIC DATA - DEMO ONLY" banner in Streamlit) and a "Demo environment" label. The website's footer has a System status line: API and database, model, live or cache-first extraction, thresholds, public demo on or off.
-- **Languages:** citizen pages are available in English, Hindi and Marathi. The choice is saved in the browser and sets the page's `lang`. All strings live in `web/public/locales/{en,hi,mr}.json`; English is the reference and the fallback for any missing key. Verdict reasons, rule results and flags come from the backend in English: the site matches each sentence to a template in the same files (`msg.*` keys) and fills in the same values, or shows the English original if no template fits. Nothing is machine-translated at run time. The officer console, case histories, rule IDs, profile IDs and the `live`/`cache`/`seed fixture` badges stay in English. Noto Sans Devanagari (SIL Open Font License) is bundled. Proofreading table: [translations-review.md](translations-review.md), regenerated with `.venv\Scripts\python.exe scripts\translations_review.py`.
-- **Names and times:** applicants appear by the name on their documents, such as "Arjun Mehta (demo applicant)", with their scenario as a second line. The profile ID appears only in a case's *Profile ID* row and in the API. Times are shown in Indian Standard Time, such as "28 Nov 2026, 4:37 pm IST"; the API keeps ISO timestamps.
-- **Accessibility:** WCAG 2.1 AA contrast in both colour modes, landmarks, one h1 per page, labelled form controls with required markers, statuses as text plus icon, and layouts that work at 320 px and at 200% zoom. The font (Source Sans 3, SIL Open Font License) is bundled and served by the app itself.
-- **Display rules:** ID numbers are always masked. Every extracted fact carries a badge saying where it came from: `live` or `cache` and the model, or "seed fixture" for seeded data.
-- **Errors:** failures show a short message, never a stack trace. Details stay in the server windows.
+Open http://localhost:8501. Only `serve.py` turns on the cache by itself: without a key, run `$env:EXTRACTION_USE_CACHE="1"` in the API's window before starting uvicorn. Streamlit pages show a "SYNTHETIC DATA - DEMO ONLY" banner.
 
 ## Public demo safety
 
@@ -110,7 +217,7 @@ Everything is in memory and free: no external service.
   - Officer actions (resolve evidence, decide) need the demo PIN in the `X-Demo-Pin` header; viewing the queue and cases does not. With no `DEMO_PIN` set, officer actions are off.
 - **`DEMO_PIN`** comes only from the environment. It never appears in the site's code, in `/status` or in logs, and is compared in constant time. The site keeps it in the browser tab's session storage after the visitor types it.
 - **No stack traces** in any response. **CORS** is off: the site and API share one origin. `CORS_ORIGINS` adds specific origins only if ever needed. Pages carry a Content-Security-Policy (own scripts only) and refuse framing.
-- The Streamlit fallback sends no PIN, so run it with `PUBLIC_DEMO` off (the default).
+- The legacy Streamlit UI sends no PIN, so run it with `PUBLIC_DEMO` off (the default).
 
 ## Demo day
 
@@ -118,10 +225,10 @@ See **[DEMO.md](DEMO.md)** for the 3-minute and 60-second scripts.
 
 ```powershell
 .venv\Scripts\python.exe scripts\demo_reset.py    # known state: 2 cases awaiting an officer
-.venv\Scripts\python.exe scripts\preflight.py     # PASS/FAIL list
+.venv\Scripts\python.exe scripts\preflight.py     # PASS/FAIL list (expects a .env with a key)
 ```
 
-**If the API is slow or down on demo day, set `EXTRACTION_USE_CACHE=1`.** In `.env`, or for one window with `$env:EXTRACTION_USE_CACHE="1"`, then restart the API. Uploads of the 16 demo documents are then served from `data/cache/`, which holds results from real earlier runs (`scripts\prime_cache.py`). The UI labels them `cache`, with the model that produced them. The cache folder is git-ignored, so on a new machine run `prime_cache.py` once beforehand.
+**If the API is slow or down on demo day, set `EXTRACTION_USE_CACHE=1`.** In `.env`, or for one window with `$env:EXTRACTION_USE_CACHE="1"`, then restart the API. Uploads of the 16 demo documents are then served from `data/cache/`, which holds results from real earlier runs and is committed in the repo (`scripts\prime_cache.py` adds any that are missing, with a key). The UI labels them `cache`, with the model that produced them. With no key at all, `serve.py` turns this on by itself.
 
 ## How a document becomes facts
 
@@ -206,15 +313,17 @@ Off by default (`EXPLANATIONS_ENABLED=0`), so the demo makes no extra API calls.
 
 | Command | What it does |
 |---|---|
-| `scripts\serve.py` | One command: builds the website if needed, then serves the website and the API on port 8000. |
+| `scripts\serve.py` | One command: serves the website and the API on port 8000. Rebuilds the website first only if Node is installed and `web/` changed; turns on the cache when no key is set. |
 | `scripts\demo_reset.py` | Wipes and rebuilds the demo database: five seed profiles, plus two scholarship cases awaiting an officer (`seed-name-mismatch`, `seed-low-confidence`). `--clean` leaves no applications. `seed-below-marks` is kept application-free for the live demo moment. Same result every run. |
 | `scripts\preflight.py` | PASS/FAIL: `.env` exists, key set (never printed), API `/health`, database (and schema version), demo cache complete, live or cached mode. |
-| `scripts\prime_cache.py` | Runs real extraction once per demo document and caches the result. Skips cached files, so it is safe to re-run, and lists failures to retry. |
+| `scripts\prime_cache.py` | Runs real extraction once per demo document and caches the result. Skips cached files, so it is safe to re-run, and lists failures to retry. Needs a key. |
 | `scripts\metrics.py` | Time-to-verdict per seed case and scheme, the automatic vs review share, and review cases closed by an officer in the demo database. Only measured numbers. |
 | `scripts\list_models.py` | Gemini models your key can use that accept images (names only). |
 | `scripts\live_check.py` | Real extraction of the clean, blurry and (`--injection`) prompt-injection marksheets, or a whole case with `--profile <case>`. |
 | `scripts\run_seed_cases.py` | Every seed profile through both original schemes, expected vs actual. |
 | `scripts\make_documents.py` | Regenerates the synthetic document images and manifests. |
+| `scripts\translations_review.py` | Regenerates `translations-review.md`, the side-by-side table of every English, Hindi and Marathi string. |
+| `scripts\secrets_scan.py` | Checks every commit and the working tree for API keys, tokens, `.env` files and the exact values in your `.env`. Prints file names and commit hashes only. |
 | `python -m backend.image_quality` | Sharpness and contrast of every synthetic document. |
 
 ## API
@@ -253,13 +362,13 @@ Every path below is served under `/api` (for example `GET /api/status`). The unp
 
 ## Configuration
 
-`.env` (copy from `.env.example`; a shell variable such as `$env:NAME="value"` overrides it):
+Nothing needs configuring for the demo. To change a setting, use `.env` (copy it from `.env.example`) or a shell variable such as `$env:NAME="value"`, which overrides `.env`:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `GEMINI_API_KEY` | (none) | Free key from Google AI Studio. Without it, uploads go to officer review. |
+| `GEMINI_API_KEY` | (none) | Free key from Google AI Studio. Without it, uploads other than the cached demo documents go to officer review. |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | `scripts\list_models.py` lists the models your key can use |
-| `EXTRACTION_USE_CACHE` | off | `1` serves the demo documents from `data/cache/` (results of real runs) |
+| `EXTRACTION_USE_CACHE` | off; `serve.py` turns it on when no key is set | `1` (recommended for evaluators) answers the demo documents from `data/cache/` (results of real runs); other uploads still call the model |
 | `EXPLANATIONS_ENABLED` | `0` | `1` adds generated explanations (extra API calls) |
 | `EXTRACTION_PROVIDER` | `gemini` | `anthropic` switches to Anthropic's paid API (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`) |
 | `VERIFY_ONCE_DB` | `data/verifyonce.db` | SQLite path or SQLAlchemy URL |
@@ -269,32 +378,10 @@ Every path below is served under `/api` (for example `GET /api/status`). The unp
 | `CORS_ORIGINS` | (none) | Comma-separated extra origins allowed to call the API. Empty means same origin only |
 | `RATE_LIMIT_UPLOADS_PER_MINUTE` | `10` | Per IP address |
 | `RATE_LIMIT_APPLICATIONS_PER_MINUTE` | `30` | Per IP address |
-| `API_BASE_URL` | `http://127.0.0.1:8000` | Where the Streamlit UI finds the API |
+| `API_BASE_URL` | `http://127.0.0.1:8000` | Where the legacy Streamlit UI finds the API |
 
 There are no database migrations. After pulling a change to the data model, run `scripts\demo_reset.py`; preflight reports an outdated database.
 
-## Tests
+## Licence
 
-```powershell
-.venv\Scripts\python.exe -m pytest                           # offline: the model is mocked
-.venv\Scripts\python.exe -m pytest -m live --run-live -s     # opt-in: 3 real Gemini calls
-```
-
-Browser smoke test (opt-in, free). It drives the Edge or Chrome already installed on Windows, so there is no browser download. It checks every page's structure (one h1, breadcrumb, header, notice, footer), that no page scrolls sideways at 375 or 320 px, that the text-size, high-contrast, skip-link and language controls work, that form controls are labelled, and runs the reject-then-fee-waiver and officer flows. The language tests switch to Hindi and Marathi, check the `lang` attribute, translated headings and verdicts, phone widths, the English fallback for a missing key or an unknown backend sentence, and that the officer console stays English:
-```powershell
-.venv\Scripts\python.exe -m pip install -r requirements-e2e.txt
-.venv\Scripts\python.exe -m pytest -m e2e --run-e2e
-```
-Build the website first (`cd web; npm ci; npm run build; cd ..`). `cd web; npm run typecheck` checks the TypeScript.
-
-## Limitations and responsible use
-
-- **Synthetic data only.** Every person, document and scheme here is fictional. **Never upload real personal data or real identity documents.**
-- **Human review for uncertain cases.** Missing, unreadable, low-confidence, blurry or conflicting evidence always goes to an officer. The system never rejects on evidence it does not trust.
-- **Deterministic rules decide eligibility.** The model only reads fields from documents. Rules in YAML files decide every verdict, and the optional explanations never change one.
-- **Officer sign-off ends every review case.** A case sent to review closes only with an officer's approve, reject or override, recorded with a typed reason in an append-only audit trail.
-- **Image-quality thresholds are tuned on synthetic images.** Real phone photos and scans may need the thresholds retuned.
-- **Model confidence is not trusted on its own.** In testing, the model gave the same 0.8 to correct and incorrect readings of a blurry scan. Deterministic checks (validators, image quality, cross-document comparison) decide what is flagged.
-- **A free-tier model's availability and limits can change.** Models get overloaded (503), quotas run out (429), and models are retired or closed to new accounts. The app retries, then sends documents to review. Demo documents can be served from a cache of real runs.
-- **Hidden instructions in documents.** The prompt ignores them and the schema refuses extra fields. A model that obeyed an instruction while keeping to the schema would not be caught by the schema alone.
-- **No authentication.** Officer identity is a typed name; on a public demo, officer actions need a shared demo PIN. Rate limits are per server process and reset on restart. This is a demo, not a production system.
+MIT: see [LICENSE](LICENSE). The bundled fonts, Source Sans 3 and Noto Sans Devanagari, are under the SIL Open Font License 1.1 (`web/public/licenses/`). Security reports: see [SECURITY.md](SECURITY.md).

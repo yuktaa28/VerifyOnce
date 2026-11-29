@@ -1,0 +1,30 @@
+{
+  "prompt_version": "2026-11-23.1",
+  "provider": "gemini",
+  "requested_model": "gemini-3.5-flash-lite",
+  "served_model": "gemini-3.5-flash-lite",
+  "document_type": "identity_card",
+  "sha256": "ae295fb165b1cff1a8a419218830a8f903ff206008c6fbf3ee4be78bf7c39e4a",
+  "readings": {
+    "name": {
+      "confidence": 1.0,
+      "value": "Kavya Nair"
+    },
+    "date_of_birth": {
+      "confidence": 1.0,
+      "value": "2006-05-30"
+    },
+    "state": {
+      "confidence": 1.0,
+      "value": "Kerala"
+    },
+    "id_last4": {
+      "confidence": 1.0,
+      "value": "4408"
+    }
+  },
+  "raw_responses": [
+    "{\n  \"name\": {\n    \"value\": \"Kavya Nair\",\n    \"confidence\": 1\n  },\n  \"date_of_birth\": {\n    \"value\": \"2006-05-30\",\n    \"confidence\": 1\n  },\n  \"state\": {\n    \"value\": \"Kerala\",\n    \"confidence\": 1\n  },\n  \"id_last4\": {\n    \"value\": \"4408\",\n    \"confidence\": 1\n  }\n}"
+  ],
+  "extracted_at": "2026-11-24T08:39:01.003239+00:00"
+}

@@ -1,0 +1,30 @@
+{
+  "prompt_version": "2026-11-23.1",
+  "provider": "gemini",
+  "requested_model": "gemini-3.5-flash-lite",
+  "served_model": "gemini-3.5-flash-lite",
+  "document_type": "identity_card",
+  "sha256": "0c2c29e905f4f6602106a2de6b0b63693e081096f7df5278e7e4878c3387f6d8",
+  "readings": {
+    "name": {
+      "confidence": 1.0,
+      "value": "Ishan Rao"
+    },
+    "date_of_birth": {
+      "confidence": 1.0,
+      "value": "2006-01-09"
+    },
+    "state": {
+      "confidence": 1.0,
+      "value": "Telangana"
+    },
+    "id_last4": {
+      "confidence": 1.0,
+      "value": "6612"
+    }
+  },
+  "raw_responses": [
+    "{\n  \"name\": {\n    \"value\": \"Ishan Rao\",\n    \"confidence\": 1\n  },\n  \"date_of_birth\": {\n    \"value\": \"2006-01-09\",\n    \"confidence\": 1\n  },\n  \"state\": {\n    \"value\": \"Telangana\",\n    \"confidence\": 1\n  },\n  \"id_last4\": {\n    \"value\": \"6612\",\n    \"confidence\": 1\n  }\n}"
+  ],
+  "extracted_at": "2026-11-28T09:18:35.620075+00:00"
+}

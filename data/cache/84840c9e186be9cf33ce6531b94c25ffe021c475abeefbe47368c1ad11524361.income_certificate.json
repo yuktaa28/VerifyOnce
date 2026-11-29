@@ -1,0 +1,26 @@
+{
+  "prompt_version": "2026-11-23.1",
+  "provider": "gemini",
+  "requested_model": "gemini-3.5-flash-lite",
+  "served_model": "gemini-3.5-flash-lite",
+  "document_type": "income_certificate",
+  "sha256": "84840c9e186be9cf33ce6531b94c25ffe021c475abeefbe47368c1ad11524361",
+  "readings": {
+    "name": {
+      "confidence": 1.0,
+      "value": "Meera Iyer"
+    },
+    "state": {
+      "confidence": 1.0,
+      "value": "Tamil Nadu"
+    },
+    "annual_income_inr": {
+      "confidence": 1.0,
+      "value": 520000
+    }
+  },
+  "raw_responses": [
+    "{\n  \"name\": {\n    \"value\": \"Meera Iyer\",\n    \"confidence\": 1\n  },\n  \"state\": {\n    \"value\": \"Tamil Nadu\",\n    \"confidence\": 1\n  },\n  \"annual_income_inr\": {\n    \"value\": 520000,\n    \"confidence\": 1\n  }\n}"
+  ],
+  "extracted_at": "2026-11-28T09:19:00.335836+00:00"
+}

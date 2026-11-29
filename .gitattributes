@@ -1,0 +1,12 @@
+# Normalise line endings in the repository; each checkout uses its platform's own.
+* text=auto
+*.png binary
+*.jpg binary
+*.woff binary
+*.woff2 binary
+
+# Generated, but committed so the demo runs without Node or an API key.
+web/dist/** linguist-generated=true -diff
+data/cache/** linguist-generated=true
+web/package-lock.json linguist-generated=true -diff
+translations-review.md linguist-generated=true

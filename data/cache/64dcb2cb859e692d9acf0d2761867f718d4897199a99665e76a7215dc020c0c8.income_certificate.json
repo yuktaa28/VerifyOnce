@@ -1,0 +1,26 @@
+{
+  "prompt_version": "2026-11-23.1",
+  "provider": "gemini",
+  "requested_model": "gemini-3.5-flash-lite",
+  "served_model": "gemini-3.5-flash-lite",
+  "document_type": "income_certificate",
+  "sha256": "64dcb2cb859e692d9acf0d2761867f718d4897199a99665e76a7215dc020c0c8",
+  "readings": {
+    "name": {
+      "confidence": 1.0,
+      "value": "Ishan Rau"
+    },
+    "state": {
+      "confidence": 1.0,
+      "value": "Telangana"
+    },
+    "annual_income_inr": {
+      "confidence": 1.0,
+      "value": 260000
+    }
+  },
+  "raw_responses": [
+    "{\n  \"name\": {\n    \"value\": \"Ishan Rau\",\n    \"confidence\": 1\n  },\n  \"state\": {\n    \"value\": \"Telangana\",\n    \"confidence\": 1\n  },\n  \"annual_income_inr\": {\n    \"value\": 260000,\n    \"confidence\": 1\n  }\n}"
+  ],
+  "extracted_at": "2026-11-28T09:18:41.862161+00:00"
+}

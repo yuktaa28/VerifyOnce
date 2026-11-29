@@ -1,0 +1,26 @@
+{
+  "prompt_version": "2026-11-23.1",
+  "provider": "gemini",
+  "requested_model": "gemini-3.5-flash-lite",
+  "served_model": "gemini-3.5-flash-lite",
+  "document_type": "marksheet",
+  "sha256": "9a32cea9b8150efbe2dabe4a4fe40b5e18d61272a4db36124b7b5a4ffaa3a2c3",
+  "readings": {
+    "name": {
+      "confidence": 1.0,
+      "value": "Meera Iyer"
+    },
+    "date_of_birth": {
+      "confidence": 1.0,
+      "value": "2005-11-02"
+    },
+    "marks_percent": {
+      "confidence": 1.0,
+      "value": 88
+    }
+  },
+  "raw_responses": [
+    "{\n  \"name\": {\n    \"value\": \"Meera Iyer\",\n    \"confidence\": 1\n  },\n  \"date_of_birth\": {\n    \"value\": \"2005-11-02\",\n    \"confidence\": 1\n  },\n  \"marks_percent\": {\n    \"value\": 88,\n    \"confidence\": 1\n  }\n}"
+  ],
+  "extracted_at": "2026-11-28T09:19:07.144452+00:00"
+}

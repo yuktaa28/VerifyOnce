@@ -1,0 +1,26 @@
+{
+  "prompt_version": "2026-11-23.1",
+  "provider": "gemini",
+  "requested_model": "gemini-3.5-flash-lite",
+  "served_model": "gemini-3.5-flash-lite",
+  "document_type": "marksheet",
+  "sha256": "334643f4a54e804949aefd289205ce996438f3ab7c5c1765134318feb55003cc",
+  "readings": {
+    "name": {
+      "confidence": 1.0,
+      "value": "Ishan Rao"
+    },
+    "date_of_birth": {
+      "confidence": 1.0,
+      "value": "2006-01-09"
+    },
+    "marks_percent": {
+      "confidence": 1.0,
+      "value": 72
+    }
+  },
+  "raw_responses": [
+    "{\"name\": {\"value\": \"Ishan Rao\", \"confidence\": 1}, \"date_of_birth\": {\"value\": \"2006-01-09\", \"confidence\": 1}, \"marks_percent\": {\"value\": 72, \"confidence\": 1}}"
+  ],
+  "extracted_at": "2026-11-28T09:18:48.050184+00:00"
+}

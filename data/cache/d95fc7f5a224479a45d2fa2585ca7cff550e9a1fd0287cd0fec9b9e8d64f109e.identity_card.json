@@ -1,0 +1,30 @@
+{
+  "prompt_version": "2026-11-23.1",
+  "provider": "gemini",
+  "requested_model": "gemini-3.5-flash-lite",
+  "served_model": "gemini-3.5-flash-lite",
+  "document_type": "identity_card",
+  "sha256": "d95fc7f5a224479a45d2fa2585ca7cff550e9a1fd0287cd0fec9b9e8d64f109e",
+  "readings": {
+    "name": {
+      "confidence": 1.0,
+      "value": "Meera Iyer"
+    },
+    "date_of_birth": {
+      "confidence": 1.0,
+      "value": "2005-11-02"
+    },
+    "state": {
+      "confidence": 1.0,
+      "value": "Tamil Nadu"
+    },
+    "id_last4": {
+      "confidence": 1.0,
+      "value": "7734"
+    }
+  },
+  "raw_responses": [
+    "{\n  \"name\": {\n    \"value\": \"Meera Iyer\",\n    \"confidence\": 1\n  },\n  \"date_of_birth\": {\n    \"value\": \"2005-11-02\",\n    \"confidence\": 1\n  },\n  \"state\": {\n    \"value\": \"Tamil Nadu\",\n    \"confidence\": 1\n  },\n  \"id_last4\": {\n    \"value\": \"7734\",\n    \"confidence\": 1\n  }\n}"
+  ],
+  "extracted_at": "2026-11-28T09:18:54.460256+00:00"
+}
