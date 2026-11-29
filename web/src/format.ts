@@ -116,7 +116,7 @@ export function formatTime(value: string | null | undefined): string {
 
 export function actorLabel(actor: string): string {
   if (actor === "evaluator") return "Rules engine";
-  if (actor.startsWith("officer:")) return `Officer ${actor.slice("officer:".length)}`;
-  if (actor.startsWith("citizen:")) return `Citizen ${actor.slice("citizen:".length)}`;
+  if (actor.startsWith("officer:")) return `${actor.slice("officer:".length)} (officer)`;
+  if (actor.startsWith("citizen:")) return `${actor.slice("citizen:".length)} (citizen)`;
   return actor;
 }

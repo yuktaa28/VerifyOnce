@@ -1,4 +1,5 @@
-"""Browser smoke test of the website: every page loads, then the reject-then-fee-waiver flow.
+"""Browser smoke test of the portal: structure, accessibility controls, phone widths, and the
+reject-then-fee-waiver and officer flows.
 
 Opt-in and free: Playwright for Python driving the Edge (or Chrome) already installed on
 Windows, so no browser download and no paid service.
@@ -28,12 +29,24 @@ pytestmark = pytest.mark.e2e
 
 DIST = REPO_ROOT / "web" / "dist"
 DEMO_NOTICE = "Synthetic data - demo only. Never upload real documents."
+DEPARTMENT = "Department of Citizen Services (Demo)"
+PORTAL = "VerifyOnce Citizen Service Portal"
+HOME = "/"
 PAGES = {
-    "/": "Verify once, reuse everywhere",
-    "/citizen": "Your documents and schemes",
-    "/console": "Review queue",
-    "/console/case/1": "seed-name-mismatch · State Student Scholarship",
-    "/how-it-works": "From one upload to every scheme",
+    HOME: f"Welcome to the {PORTAL}",
+    "/citizen": "Citizen services",
+    "/citizen/upload": "Upload documents",
+    "/citizen/apply": "Apply for schemes",
+    "/citizen/track": "Track your applications",
+    "/console": "Officer console",
+    "/console/case/1": "Case #1",
+    "/how-it-works": "How it works",
+    "/help": "Help and FAQs",
+    "/accessibility": "Accessibility statement",
+    "/privacy": "Privacy and responsible use",
+    "/terms": "Terms of use",
+    "/contact": "Contact",
+    "/sitemap": "Sitemap",
 }
 
 
@@ -96,45 +109,220 @@ def page(browser):
     context.close()
 
 
-@pytest.mark.parametrize("path", list(PAGES))
-def test_every_page_loads_with_the_demo_notice_and_system_status(site_url, page, path):
-    from playwright.sync_api import expect
+def expect():
+    from playwright.sync_api import expect as playwright_expect
 
+    return playwright_expect
+
+
+def root_font_px(page) -> float:
+    return float(page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)"))
+
+
+# --- Structure on every page ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("path", list(PAGES))
+def test_every_page_has_the_portal_structure(site_url, page, path):
+    check = expect()
     page.goto(site_url + path)
-    expect(page.get_by_role("heading", level=1)).to_have_text(PAGES[path])
-    expect(page.get_by_role("note", name="Demo notice")).to_have_text("⚠ " + DEMO_NOTICE)
-    expect(page.get_by_text("Up · database ok")).to_be_visible()
+    headings = page.locator("h1")
+    check(headings).to_have_count(1)
+    check(headings).to_have_text(PAGES[path])
+
+    check(page.get_by_role("note", name="Demo notice")).to_have_text(DEMO_NOTICE)
+    banner = page.get_by_role("banner")
+    check(banner).to_contain_text(DEPARTMENT)
+    check(banner).to_contain_text(PORTAL)
+    check(banner).to_contain_text("Demo environment")
+    check(banner.get_by_role("img", name="Seal of the Department of Citizen Services (Demo)")).to_be_visible()
+    check(page.get_by_role("navigation", name="Main")).to_be_visible()
+    check(page.get_by_role("main")).to_have_count(1)
+
+    footer = page.get_by_role("contentinfo")
+    check(footer).to_contain_text("Last updated:")
+    check(footer).to_contain_text(f"Content owned by {DEPARTMENT} - fictional, for demonstration only")
+    for link in ("Accessibility statement", "Privacy and responsible use", "Terms of use", "Contact (fictional)", "Sitemap"):
+        check(footer.get_by_role("link", name=link, exact=True)).to_be_visible()
+    check(footer.get_by_text("API up, database ok")).to_be_visible()
+
+    breadcrumb = page.get_by_role("navigation", name="Breadcrumb")
+    if path == HOME:
+        check(breadcrumb).to_have_count(0)
+    else:
+        check(breadcrumb).to_be_visible()
+        check(breadcrumb.get_by_role("link", name="Home")).to_be_visible()
+        check(breadcrumb.locator('[aria-current="page"]')).to_have_count(1)
     assert page.errors == []  # type: ignore[attr-defined]
 
 
-@pytest.mark.parametrize("path", list(PAGES))
-def test_pages_fit_a_phone_screen(site_url, browser, path):
-    context = browser.new_context(viewport={"width": 375, "height": 812}, is_mobile=True)
+def test_active_navigation_item_is_marked(site_url, page):
+    check = expect()
+    page.goto(site_url + "/citizen/apply")
+    nav = page.get_by_role("navigation", name="Main")
+    check(nav.get_by_role("link", name="Citizen services")).to_have_attribute("aria-current", "page")
+    check(nav.get_by_role("link", name="Home")).not_to_have_attribute("aria-current", "page")
+    crumbs = page.get_by_role("navigation", name="Breadcrumb").get_by_role("listitem")
+    check(crumbs).to_have_count(3)
+    check(crumbs.nth(0)).to_have_text("Home")
+    check(crumbs.nth(1)).to_have_text("Citizen services")
+    check(crumbs.nth(2)).to_have_text("Apply for schemes")
+
+
+@pytest.mark.parametrize("width", [375, 320])
+def test_no_page_scrolls_sideways_on_a_phone(site_url, browser, width):
+    context = browser.new_context(viewport={"width": width, "height": 800}, is_mobile=True)
     page = context.new_page()
-    page.goto(site_url + path)
-    page.get_by_text("Up · database ok").wait_for()
-    assert page.evaluate("document.documentElement.scrollWidth") <= 375
+    too_wide = []
+    for path in [*PAGES, "/citizen/apply?profile=seed-below-marks", "/console/case/2"]:
+        page.goto(site_url + path)
+        page.get_by_text("API up, database ok").wait_for()
+        scroll_width = page.evaluate("document.documentElement.scrollWidth")
+        if scroll_width > width:
+            too_wide.append((path, scroll_width))
     context.close()
+    assert too_wide == []
+
+
+# --- Accessibility controls -------------------------------------------------------------
+
+
+def test_text_size_controls_change_the_text_and_are_remembered(site_url, page):
+    check = expect()
+    page.goto(site_url + "/help")
+    assert root_font_px(page) == 16
+    bigger = page.get_by_role("button", name="Increase text size")
+    bigger.click()
+    assert root_font_px(page) == 18
+    bigger.click()
+    assert root_font_px(page) == 20
+    check(bigger).to_be_disabled()  # largest size reached
+    heading_px = page.evaluate("parseFloat(getComputedStyle(document.querySelector('h1')).fontSize)")
+    page.reload()
+    assert root_font_px(page) == 20  # remembered
+    page.get_by_role("button", name="Decrease text size").click()
+    assert root_font_px(page) == 18
+    assert page.evaluate("parseFloat(getComputedStyle(document.querySelector('h1')).fontSize)") < heading_px
+    page.get_by_role("button", name="Reset text size").click()
+    assert root_font_px(page) == 16
+    page.get_by_role("button", name="Decrease text size").click()
+    assert root_font_px(page) == 14
+
+
+def test_high_contrast_toggle_swaps_the_palette_and_is_remembered(site_url, page):
+    check = expect()
+    page.goto(site_url + "/")
+    toggle = page.get_by_role("button", name="High contrast")
+    check(toggle).to_have_attribute("aria-pressed", "false")
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(255, 255, 255)"
+    toggle.click()
+    check(toggle).to_have_attribute("aria-pressed", "true")
+    check(page.locator("html")).to_have_attribute("data-contrast", "high")
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(0, 0, 0)"
+    assert page.evaluate("getComputedStyle(document.body).color") == "rgb(255, 255, 255)"
+    page.reload()
+    check(page.locator("html")).to_have_attribute("data-contrast", "high")
+    page.get_by_role("button", name="High contrast").click()
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(255, 255, 255)"
+
+
+def test_skip_link_is_first_and_moves_focus_to_the_main_content(site_url, page):
+    page.goto(site_url + "/citizen")
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.textContent.trim()") == "Skip to main content"
+    page.keyboard.press("Enter")
+    assert page.evaluate("document.activeElement.id") == "main"
+    # The next Tab lands inside the main content, past the header and navigation.
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.getElementById('main').contains(document.activeElement)")
+
+
+def test_language_selector_offers_english_only(site_url, page):
+    page.goto(site_url + "/")
+    select = page.get_by_label("Language")
+    assert select.input_value() == "en"
+    options = select.evaluate("s => [...s.options].map(o => [o.text, o.disabled])")
+    assert options[0] == ["English", False]
+    assert len(options) > 1 and all(disabled for _text, disabled in options[1:])
+
+
+def test_form_controls_have_labels(site_url, page):
+    page.goto(site_url + "/citizen/upload?profile=seed-approve")
+    page.get_by_role("heading", name="Upload a document").wait_for()
+    unlabelled = page.evaluate("""
+        [...document.querySelectorAll('input:not([type=hidden]), select, textarea')]
+          .filter(el => !(el.labels && el.labels.length) && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby'))
+          .map(el => el.outerHTML.slice(0, 80))
+    """)
+    assert unlabelled == []
+
+
+# --- Flows ------------------------------------------------------------------------------
 
 
 def test_rejected_for_the_scholarship_then_approved_for_the_fee_waiver(site_url, page):
-    from playwright.sync_api import expect
-
-    page.goto(site_url + "/citizen")
-    page.get_by_label("Profile", exact=True).select_option("seed-below-marks")
-    expect(page).to_have_url(f"{site_url}/citizen?profile=seed-below-marks")
-    expect(page.get_by_role("cell", name="Arjun Mehta").first).to_be_visible()
-    # Seeded facts say so, and nothing is labelled live.
-    expect(page.get_by_text("seed fixture · no model").first).to_be_visible()
-    expect(page.get_by_text("live ·")).to_have_count(0)
+    check = expect()
+    page.goto(site_url + "/citizen/apply")
+    page.get_by_role("combobox", name="Profile").select_option("seed-below-marks")
+    check(page).to_have_url(f"{site_url}/citizen/apply?profile=seed-below-marks")
+    check(page.get_by_role("navigation", name="Breadcrumb")).to_contain_text("Apply for schemes")
 
     page.get_by_role("button", name="Apply for State Student Scholarship").click()
-    expect(page.get_by_text("Not eligible for State Student Scholarship: marks percentage 52%")).to_be_visible()
-    expect(page.get_by_role("cell", name="✕ fail")).to_be_visible()
+    check(page.get_by_text("Not eligible for State Student Scholarship: marks percentage 52%")).to_be_visible()
+    check(page.get_by_role("cell", name="Fail")).to_be_visible()
 
     offer = page.get_by_role("region", name="You may qualify for")
-    expect(offer).to_be_visible()
+    check(offer).to_be_visible()
     offer.get_by_role("button", name="Apply for Income-Based Fee Waiver").click()
-    expect(page.get_by_text("Approved for Income-Based Fee Waiver")).to_be_visible()
-    expect(page.get_by_role("heading", name="Result: Income-Based Fee Waiver")).to_be_visible()
+    check(page.get_by_text("Approved for Income-Based Fee Waiver")).to_be_visible()
+    check(page.get_by_role("heading", name="Result: Income-Based Fee Waiver")).to_be_visible()
+
+    # Track shows both applications; seeded facts are never labelled live.
+    page.get_by_role("navigation", name="Citizen services").get_by_role("link", name="Track your applications").click()
+    check(page.get_by_role("heading", level=1)).to_have_text("Track your applications")
+    check(page.get_by_role("rowheader", name="State Student Scholarship")).to_be_visible()
+    check(page.get_by_role("rowheader", name="Income-Based Fee Waiver")).to_be_visible()
+    page.goto(site_url + "/citizen/upload?profile=seed-below-marks")
+    main = page.get_by_role("main")
+    check(main.get_by_text("seed fixture · no model").first).to_be_visible()
+    check(main.get_by_text("live ·")).to_have_count(0)  # no seeded fact is labelled live
+    assert page.errors == []  # type: ignore[attr-defined]
+
+
+def test_on_a_phone_the_apply_button_is_on_screen_and_works(site_url, browser):
+    check = expect()
+    context = browser.new_context(viewport={"width": 375, "height": 812}, is_mobile=True)
+    phone = context.new_page()
+    phone.goto(site_url + "/citizen/apply?profile=seed-approve")
+    button = phone.get_by_role("button", name="Apply for Merit Book Grant")
+    check(button).to_be_visible()
+    box = button.bounding_box()
+    assert box is not None and box["x"] >= 0 and box["x"] + box["width"] <= 375
+    button.click()
+    check(phone.get_by_role("heading", name="Result: Merit Book Grant")).to_be_visible()
+    context.close()
+
+
+def test_officer_resolves_the_name_mismatch_and_approves(site_url, page):
+    check = expect()
+    page.goto(site_url + "/console")
+    page.get_by_label("Officer name").fill("Test Officer")
+    page.get_by_role("link", name="Open case 1, seed-name-mismatch").click()
+    check(page.get_by_role("heading", level=1)).to_have_text("Case #1")
+    check(page.get_by_role("heading", name="Case summary")).to_be_visible()
+
+    form = page.get_by_role("form", name="Resolve Name on the income certificate")
+    form.get_by_label("Reject: the value is wrong").check()
+    form.get_by_label("Reason").fill("Typo on the income certificate")
+    form.get_by_role("button", name="Record resolution").click()
+    check(page.get_by_text("Suggested verdict now: Approved")).to_be_visible()
+
+    decide = page.get_by_role("form", name="Record an officer decision")
+    decide.get_by_label("Approve").check()
+    decide.get_by_label("Reason").fill("Name typo resolved")
+    decide.get_by_role("button", name="Record decision").click()
+    check(page.get_by_text("Decision recorded: Approved")).to_be_visible()
+    audit = page.get_by_role("region", name="Audit history")
+    check(audit).to_contain_text("Final officer decision: approved")
+    check(audit).to_contain_text("Test Officer (officer)")
     assert page.errors == []  # type: ignore[attr-defined]

@@ -1,15 +1,14 @@
-import { Link } from "react-router-dom";
-import { documentLabel, fieldLabel, formatTime, actorLabel, imageQualityLine, showValue } from "../format";
+import { actorLabel, documentLabel, fieldLabel, formatTime, imageQualityLine, showValue } from "../format";
 import type { AuditEvent, Decision, Fact, ImageQuality, PossibleScheme, RuleOutcome } from "../types";
-import { Alert, FactStatusBadge, SourceBadge, VerdictBadge, cx } from "./ui";
+import { Alert, FactStatusBadge, Icon, SourceBadge, VerdictBadge, cx } from "./ui";
 
 /** Per-fact results: value, confidence, status, where it came from, and why it is flagged. */
-export function FactsTable({ facts, showDocument = false, caption }: { facts: Fact[]; showDocument?: boolean; caption?: string }) {
-  if (!facts.length) return <p className="text-sm text-muted">No fields were read from this document.</p>;
+export function FactsTable({ facts, showDocument = false, caption }: { facts: Fact[]; showDocument?: boolean; caption: string }) {
+  if (!facts.length) return <p className="text-muted">No fields were read from this document.</p>;
   return (
     <div className="table-wrap">
       <table className="data-table">
-        {caption ? <caption className="sr-only">{caption}</caption> : null}
+        <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
             {showDocument ? <th scope="col">Document</th> : null}
@@ -25,7 +24,9 @@ export function FactsTable({ facts, showDocument = false, caption }: { facts: Fa
           {facts.map((f) => (
             <tr key={f.fact_id}>
               {showDocument ? <td className="whitespace-nowrap">{documentLabel(f.document_type)}</td> : null}
-              <td className="font-semibold whitespace-nowrap">{fieldLabel(f.field)}</td>
+              <th scope="row" className="whitespace-nowrap">
+                {fieldLabel(f.field)}
+              </th>
               <td className="whitespace-nowrap">{showValue(f.field, f.value)}</td>
               <td className="tabular-nums">{f.confidence.toFixed(2)}</td>
               <td>
@@ -43,10 +44,25 @@ export function FactsTable({ facts, showDocument = false, caption }: { facts: Fa
   );
 }
 
-const OUTCOME: Record<string, { label: string; cls: string }> = {
-  pass: { label: "✓ pass", cls: "text-green-900" },
-  fail: { label: "✕ fail", cls: "text-red-900" },
-};
+function Outcome({ outcome }: { outcome: string }) {
+  if (outcome === "pass")
+    return (
+      <span className="inline-flex items-center gap-1 font-semibold text-ok">
+        <Icon name="check" /> Pass
+      </span>
+    );
+  if (outcome === "fail")
+    return (
+      <span className="inline-flex items-center gap-1 font-semibold text-bad">
+        <Icon name="cross" /> Fail
+      </span>
+    );
+  return (
+    <span className="inline-flex items-center gap-1 font-semibold text-warn">
+      <Icon name="alert" /> Unresolved
+    </span>
+  );
+}
 
 /** Each rule, the value found, the document it came from, and the result. */
 export function RuleTable({ outcomes }: { outcomes: RuleOutcome[] }) {
@@ -63,23 +79,20 @@ export function RuleTable({ outcomes }: { outcomes: RuleOutcome[] }) {
           </tr>
         </thead>
         <tbody>
-          {outcomes.map((o) => {
-            const out = OUTCOME[o.outcome] ?? { label: "! unresolved", cls: "text-amber-950" };
-            return (
-              <tr key={o.rule_id}>
-                <td className="min-w-[12rem]">
-                  {o.requirement || `${o.field} ${o.operator} ${String(o.expected)}`}
-                  <span className="mt-0.5 block font-mono text-xs text-muted">{o.rule_id}</span>
-                </td>
-                <td className="whitespace-nowrap">{showValue(o.field, o.actual)}</td>
-                <td>{o.source_documents.map(documentLabel).join(", ") || "—"}</td>
-                <td className={cx("font-semibold whitespace-nowrap", out.cls)}>
-                  {out.label}
-                  {o.evidence_issues.length ? <span className="block text-xs font-normal text-muted">{o.evidence_issues.join(", ")}</span> : null}
-                </td>
-              </tr>
-            );
-          })}
+          {outcomes.map((o) => (
+            <tr key={o.rule_id}>
+              <td className="min-w-[12rem]">
+                {o.requirement || `${o.field} ${o.operator} ${String(o.expected)}`}
+                <span className="mt-0.5 block font-mono text-xs text-muted">{o.rule_id}</span>
+              </td>
+              <td className="whitespace-nowrap">{showValue(o.field, o.actual)}</td>
+              <td>{o.source_documents.map(documentLabel).join(", ") || "—"}</td>
+              <td className="whitespace-nowrap">
+                <Outcome outcome={o.outcome} />
+                {o.evidence_issues.length ? <span className="block text-xs text-muted">{o.evidence_issues.join(", ")}</span> : null}
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
@@ -94,31 +107,32 @@ export function ExplanationBox({ decision, officer = false }: { decision: Decisi
       ? `Generated by ${decision.explanation_model || "the model"}; the verdict was decided by the rules.`
       : "Template explanation; the verdict was decided by the rules.";
   return (
-    <div className="rounded-lg border border-line bg-paper p-4">
-      <p className="font-semibold">{officer ? "Officer brief" : "In plain words"}</p>
+    <div className="border border-line bg-band p-4">
+      <p className="font-bold">{officer ? "Officer brief" : "In plain words"}</p>
       <p className="mt-1">{text}</p>
-      <p className="mt-2 text-xs text-muted">{label}</p>
+      <p className="mt-2 text-sm text-muted">{label}</p>
     </div>
   );
 }
 
 /** Verdict, reason and the rule table for one decision. */
-export function DecisionCard({ decision, officer = false }: { decision: Decision; officer?: boolean }) {
+export function DecisionCard({ decision, officer = false, headingLevel = 3 }: { decision: Decision; officer?: boolean; headingLevel?: 3 | 4 }) {
   const tone = decision.verdict === "approve" ? "success" : decision.verdict === "reject" ? "error" : "warning";
+  const H = headingLevel === 3 ? "h3" : "h4";
   return (
     <div className="space-y-4">
       <Alert tone={tone} role="status">
         <div className="flex flex-wrap items-center gap-2">
           <VerdictBadge verdict={decision.verdict} />
-          <span className="font-semibold">{decision.scheme_name}</span>
-          <span className="text-sm text-muted">ruleset {decision.ruleset_version}</span>
+          <span className="font-bold">{decision.scheme_name}</span>
+          <span className="text-sm text-muted">Ruleset {decision.ruleset_version}</span>
         </div>
         <p className="mt-2">{decision.reason}</p>
       </Alert>
       {decision.review_reasons.length ? (
         <div>
-          <h3 className="font-semibold">Why it needs an officer</h3>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-[0.95rem]">
+          <H className="font-bold">Why it needs an officer</H>
+          <ul className="mt-1 list-disc space-y-1 pl-6">
             {decision.review_reasons.map((r, i) => (
               <li key={i}>{r.message}</li>
             ))}
@@ -127,10 +141,10 @@ export function DecisionCard({ decision, officer = false }: { decision: Decision
       ) : null}
       <ExplanationBox decision={decision} officer={officer} />
       <div>
-        <h3 className="mb-2 font-semibold">Rules checked</h3>
+        <H className="mb-2 font-bold">Rules checked</H>
         <RuleTable outcomes={decision.rule_outcomes} />
       </div>
-      <p className="text-xs text-muted">
+      <p className="text-sm text-muted">
         Decided by {actorLabel(decision.decided_by)} · {formatTime(decision.created_at)} · decision #{decision.decision_id}
         {decision.supersedes_decision_id ? ` (supersedes #${decision.supersedes_decision_id})` : ""}
       </p>
@@ -138,27 +152,22 @@ export function DecisionCard({ decision, officer = false }: { decision: Decision
   );
 }
 
-export function PossibleSchemes({
-  schemes,
-  onApply,
-  busy,
-}: {
-  schemes: PossibleScheme[];
-  onApply: (schemeId: string) => void;
-  busy: string | null;
-}) {
+export function PossibleSchemes({ schemes, onApply, busy }: { schemes: PossibleScheme[]; onApply: (schemeId: string) => void; busy: string | null }) {
   const likely = schemes.filter((s) => s.predicted_verdict === "approve");
   if (!likely.length) return null;
   return (
-    <section className="rounded-xl border border-green-700/30 bg-green-50 p-4" aria-labelledby="may-qualify">
-      <h3 id="may-qualify" className="font-bold text-green-950">
+    <section className="border border-l-[6px] border-ok-edge bg-ok-bg p-4" aria-labelledby="may-qualify">
+      <h3 id="may-qualify" className="flex items-center gap-2 text-lg font-bold">
+        <span className="text-ok">
+          <Icon name="check" className="h-5 w-5" />
+        </span>
         You may qualify for
       </h3>
-      <p className="text-sm text-green-950">Using the documents already on file. No new upload needed.</p>
+      <p className="text-ink">Using the documents already on file. No new upload is needed.</p>
       <ul className="mt-3 space-y-3">
         {likely.map((s) => (
           <li key={s.scheme_id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-[0.95rem] text-green-950">
+            <span className="text-ink">
               <strong>{s.scheme_name}</strong>: {s.reason}
             </span>
             <button type="button" className="btn btn-primary shrink-0" disabled={busy !== null} onClick={() => onApply(s.scheme_id)}>
@@ -173,98 +182,97 @@ export function PossibleSchemes({
 
 export function ImageQualityTable({ documents }: { documents: { document_id: number; document_type: string; filename: string | null; image_quality: ImageQuality | null }[] }) {
   return (
-    <div className="table-wrap">
-      <table className="data-table">
-        <caption className="sr-only">Image quality measured on each document</caption>
-        <thead>
-          <tr>
-            <th scope="col">Document</th>
-            <th scope="col">Sharpness</th>
-            <th scope="col">Contrast</th>
-            <th scope="col">Result</th>
-          </tr>
-        </thead>
-        <tbody>
-          {documents.map((d) => {
-            const q = d.image_quality;
-            const measured = q && q.sharpness !== undefined && q.contrast !== undefined;
-            return (
-              <tr key={d.document_id} className={q && !q.ok ? "bg-amber-50" : undefined}>
-                <td className="whitespace-nowrap">
-                  <span className="font-semibold">{documentLabel(d.document_type)}</span>
-                  {d.filename ? <span className="block text-xs text-muted">{d.filename}</span> : null}
-                </td>
-                <td className="tabular-nums whitespace-nowrap">
-                  {measured ? (
-                    <Meter value={q.sharpness!} min={q.min_sharpness!} label="sharpness" />
-                  ) : (
-                    "—"
-                  )}
-                </td>
-                <td className="tabular-nums whitespace-nowrap">
-                  {measured ? <Meter value={q.contrast!} min={q.min_contrast!} label="contrast" /> : "—"}
-                </td>
-                <td className={cx("font-semibold whitespace-nowrap", q?.ok ? "text-green-900" : "text-red-900")}>
-                  {!q ? "not measured" : q.ok ? "✓ ok" : "✕ blurry or low-contrast"}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <p className="mt-2 text-xs text-muted">Measured directly from the image, with no AI. A low-quality scan flags every field read from it.</p>
-    </div>
+    <>
+      <div className="table-wrap">
+        <table className="data-table">
+          <caption className="sr-only">Image quality measured on each document</caption>
+          <thead>
+            <tr>
+              <th scope="col">Document</th>
+              <th scope="col">Sharpness (min)</th>
+              <th scope="col">Contrast (min)</th>
+              <th scope="col">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {documents.map((d) => {
+              const q = d.image_quality;
+              const measured = q && q.sharpness !== undefined && q.contrast !== undefined;
+              return (
+                <tr key={d.document_id}>
+                  <td className="whitespace-nowrap">
+                    <span className="font-semibold">{documentLabel(d.document_type)}</span>
+                    {d.filename ? <span className="block text-sm text-muted">{d.filename}</span> : null}
+                  </td>
+                  <td className="tabular-nums whitespace-nowrap">
+                    {measured ? <Measure value={q.sharpness!} min={q.min_sharpness!} label="sharpness" /> : "—"}
+                  </td>
+                  <td className="tabular-nums whitespace-nowrap">
+                    {measured ? <Measure value={q.contrast!} min={q.min_contrast!} label="contrast" /> : "—"}
+                  </td>
+                  <td className="whitespace-nowrap">
+                    {!q ? (
+                      "Not measured"
+                    ) : q.ok ? (
+                      <span className="inline-flex items-center gap-1 font-semibold text-ok">
+                        <Icon name="check" /> Acceptable
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 font-semibold text-bad">
+                        <Icon name="cross" /> Blurry or low-contrast
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-sm text-muted">Measured directly from the image, with no AI. A low-quality scan flags every field read from it.</p>
+    </>
   );
 }
 
-function Meter({ value, min, label }: { value: number; min: number; label: string }) {
+function Measure({ value, min, label }: { value: number; min: number; label: string }) {
   const ok = value >= min;
   return (
-    <span className="inline-flex items-center gap-2">
-      <span className={ok ? "text-ink" : "font-semibold text-red-900"}>{value.toFixed(1)}</span>
-      <span className="text-xs text-muted">min {min}</span>
-      <span className="sr-only">{ok ? `${label} passes` : `${label} below minimum`}</span>
+    <span>
+      <span className={ok ? "text-ink" : "font-bold text-bad"}>{value.toFixed(1)}</span>
+      <span className="text-sm text-muted"> ({min})</span>
+      <span className="sr-only">{ok ? `, ${label} passes` : `, ${label} below the minimum`}</span>
     </span>
   );
 }
 
 export function QualityLine({ quality }: { quality: ImageQuality | null }) {
   const low = quality && !quality.ok;
-  return <p className={cx("text-sm", low ? "font-semibold text-amber-950" : "text-muted")}>{imageQualityLine(quality)}</p>;
+  return <p className={cx("text-sm", low ? "font-semibold text-warn" : "text-muted")}>{imageQualityLine(quality)}</p>;
 }
 
 /** Audit history: every step with actor and time. Decisions are never edited, only superseded. */
 export function AuditTimeline({ events }: { events: AuditEvent[] }) {
-  if (!events.length) return <p className="text-sm text-muted">No events yet.</p>;
+  if (!events.length) return <p className="text-muted">No events yet.</p>;
   return (
-    <ol className="relative space-y-4 border-l-2 border-line pl-5">
-      {events.map((e) => (
+    <ol className="relative ml-2 space-y-5 border-l-2 border-edge pl-6">
+      {events.map((e, i) => (
         <li key={e.audit_event_id} className="relative">
           <span
             className={cx(
-              "absolute top-1.5 -left-[1.69rem] h-3 w-3 rounded-full border-2 border-white",
-              e.actor.startsWith("officer:") ? "bg-accent" : "bg-[#6b7280]",
+              "absolute top-0.5 -left-[2.4rem] flex h-6 w-6 items-center justify-center rounded-full border-2 border-surface text-xs font-bold",
+              e.actor.startsWith("officer:") ? "bg-accent text-on-accent" : "bg-edge text-surface",
             )}
             aria-hidden="true"
-          />
-          <p className="text-[0.95rem] font-semibold text-ink">
-            {e.summary}
-            {e.is_original_decision ? <span className="ml-2 rounded bg-paper px-1.5 py-0.5 text-xs font-semibold text-muted">original</span> : null}
-          </p>
-          {e.reason ? <p className="mt-0.5 text-[0.95rem] text-ink">Reason: “{e.reason}”</p> : null}
-          <p className="text-xs text-muted">
+          >
+            {i + 1}
+          </span>
+          <p className="font-semibold text-ink">{e.summary}</p>
+          {e.reason ? <p className="mt-0.5 text-ink">Reason: “{e.reason}”</p> : null}
+          <p className="text-sm text-muted">
             {actorLabel(e.actor)} · <time dateTime={e.at}>{formatTime(e.at)}</time>
           </p>
         </li>
       ))}
     </ol>
-  );
-}
-
-export function BackLink({ to, children }: { to: string; children: string }) {
-  return (
-    <Link to={to} className="inline-flex min-h-[44px] items-center gap-1 font-semibold text-accent underline-offset-4 hover:underline">
-      <span aria-hidden="true">←</span> {children}
-    </Link>
   );
 }

@@ -1,11 +1,26 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "../api";
-import { documentLabel, fieldLabel, showValue, verdictLabel } from "../format";
+import { actorLabel, documentLabel, fieldLabel, formatTime, showValue, verdictLabel } from "../format";
 import type { Audit, CaseDetail, Fact, Mismatch } from "../types";
+import { PORTAL } from "../components/Layout";
 import { OfficerIdentity, useOfficerName } from "../components/officer";
-import { AuditTimeline, BackLink, DecisionCard, FactsTable, ImageQualityTable } from "../components/tables";
-import { Alert, AppStatusBadge, Loadable, Section, SourceBadge, VerdictBadge, cx, errorText, useAsync } from "../components/ui";
+import { AuditTimeline, DecisionCard, FactsTable, ImageQualityTable } from "../components/tables";
+import {
+  Alert,
+  AppStatusBadge,
+  Loadable,
+  PageHeader,
+  Panel,
+  Req,
+  RequiredNote,
+  SourceBadge,
+  SummaryList,
+  VerdictBadge,
+  cx,
+  errorText,
+  useAsync,
+} from "../components/ui";
 
 const MIN_REASON = 5;
 
@@ -18,7 +33,7 @@ export function CaseView() {
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = `Case ${valid ? `#${id}` : ""} · Officer console · VerifyOnce`;
+    document.title = `Case ${valid ? `#${id}` : ""} · Officer console · ${PORTAL}`;
   }, [id, valid]);
 
   const refresh = (message?: string) => {
@@ -27,101 +42,99 @@ export function CaseView() {
     void audit.reload();
   };
 
+  const crumbs = [{ label: "Officer console", to: "/console" }, { label: valid ? `Case #${id}` : "Case" }];
   if (!valid) {
     return (
-      <div className="space-y-4">
-        <BackLink to="/console">Back to the queue</BackLink>
-        <Alert tone="error">That is not a valid case number.</Alert>
-      </div>
+      <>
+        <PageHeader crumbs={crumbs} title="Case not found" />
+        <div className="wrap py-6">
+          <Alert tone="error">That is not a valid case number.</Alert>
+        </div>
+      </>
     );
   }
 
   const c = detail.data;
   return (
-    <div className="space-y-6">
-      <BackLink to="/console">Back to the queue</BackLink>
-      <Loadable loading={detail.loading && !c} error={detail.error} label="Loading the case…">
-        {c ? (
-          <>
-            <header className="space-y-2">
-              <p className="text-sm font-semibold tracking-wide text-accent uppercase">Officer console · case #{c.application_id}</p>
-              <h1 className="text-2xl font-bold sm:text-3xl">
-                {c.profile_id} · {c.scheme.name}
-              </h1>
-              {c.profile_label ? <p className="text-muted">{c.profile_label}</p> : null}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <AppStatusBadge status={c.status} />
-                <VerdictBadge verdict={c.decision.verdict} prefix="Current:" />
-                {c.awaiting_officer_decision ? <VerdictBadge verdict={c.suggested_verdict} prefix="Suggested:" /> : null}
-                <span className="text-sm text-muted">Ruleset {c.scheme.ruleset_version}</span>
+    <>
+      <PageHeader crumbs={crumbs} title={`Case #${id}`}>
+        {c ? `${c.scheme.name} · applicant profile ${c.profile_id}` : "Case record"}
+      </PageHeader>
+      <div className="wrap space-y-6 py-6">
+        <Loadable loading={detail.loading && !c} error={detail.error} label="Loading the case…">
+          {c ? (
+            <>
+              <Panel title="Case summary" id="case-summary">
+                <SummaryList
+                  rows={[
+                    { label: "Case number", value: `#${c.application_id}` },
+                    { label: "Applicant profile", value: <>{c.profile_id}{c.profile_label ? <span className="block text-muted">{c.profile_label}</span> : null}</> },
+                    { label: "Scheme", value: `${c.scheme.name} (ruleset ${c.scheme.ruleset_version})` },
+                    { label: "Status", value: <AppStatusBadge status={c.status} /> },
+                    { label: "Decision on record", value: <VerdictBadge verdict={c.decision.verdict} /> },
+                    ...(c.awaiting_officer_decision ? [{ label: "Suggested verdict", value: <VerdictBadge verdict={c.suggested_verdict} /> }] : []),
+                    { label: "Unresolved evidence", value: `${c.unresolved_flags.length} flagged fact${c.unresolved_flags.length === 1 ? "" : "s"}` },
+                    { label: "Last decided", value: `${actorLabel(c.decision.decided_by)} · ${formatTime(c.decision.created_at)}` },
+                  ]}
+                />
+              </Panel>
+
+              <OfficerIdentity name={officerName} onName={setOfficerName} />
+
+              {notice ? (
+                <Alert tone="success" role="status">
+                  {notice}
+                </Alert>
+              ) : null}
+
+              <div className="grid gap-6 lg:grid-cols-3">
+                <div className="min-w-0 space-y-6 lg:col-span-2">
+                  <Panel title="Conflicts between documents" id="conflicts">
+                    <Conflicts mismatches={c.current_evaluation.mismatches} />
+                  </Panel>
+
+                  <Panel title="Image quality" id="quality">
+                    <ImageQualityTable documents={c.documents} />
+                  </Panel>
+
+                  <Panel title="Evidence to resolve" id="evidence" aside={<span className="text-muted">{c.unresolved_flags.length} unresolved</span>}>
+                    {c.unresolved_flags.length === 0 ? (
+                      <p className="text-muted">No flagged evidence is left on this case.</p>
+                    ) : (
+                      <div className="space-y-5">
+                        {c.unresolved_flags.map((f) => (
+                          <ResolveFlag key={f.fact_id} caseId={c.application_id} fact={f} officer={officerName} onDone={(msg) => refresh(msg)} />
+                        ))}
+                      </div>
+                    )}
+                  </Panel>
+                </div>
+
+                <div className="min-w-0">
+                  <Panel title="Decide" id="decide">
+                    <DecideForm detail={c} officer={officerName} onDone={(msg) => refresh(msg)} />
+                  </Panel>
+                </div>
               </div>
-            </header>
 
-            <OfficerIdentity name={officerName} onName={setOfficerName} />
+              <Panel title="Audit history" id="audit">
+                <Loadable loading={audit.loading && !audit.data} error={audit.error} label="Loading the audit history…">
+                  <AuditTimeline events={audit.data?.events ?? []} />
+                </Loadable>
+              </Panel>
 
-            {notice ? (
-              <Alert tone="success" role="status">
-                {notice}
-              </Alert>
-            ) : null}
+              <Panel title="Current decision and rules" id="rules">
+                <DecisionCard decision={c.decision} officer />
+              </Panel>
 
-            <div className="grid gap-6 lg:grid-cols-3">
-              <div className="min-w-0 space-y-6 lg:col-span-2">
-                <Section title="Conflicts between documents" id="conflicts">
-                  <Conflicts mismatches={c.current_evaluation.mismatches} />
-                </Section>
-
-                <Section title="Image quality" id="quality">
-                  <ImageQualityTable documents={c.documents} />
-                </Section>
-
-                <Section
-                  title="Evidence to resolve"
-                  id="evidence"
-                  aside={<span className="text-sm text-muted">{c.unresolved_flags.length} unresolved</span>}
-                >
-                  {c.unresolved_flags.length === 0 ? (
-                    <p className="text-muted">No flagged evidence is left on this case.</p>
-                  ) : (
-                    <div className="space-y-5">
-                      {c.unresolved_flags.map((f) => (
-                        <ResolveFlag
-                          key={f.fact_id}
-                          caseId={c.application_id}
-                          fact={f}
-                          officer={officerName}
-                          onDone={(msg) => refresh(msg)}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </Section>
-
-              </div>
-
-              <div className="min-w-0 space-y-6">
-                <Section title="Decide" id="decide">
-                  <DecideForm detail={c} officer={officerName} onDone={(msg) => refresh(msg)} />
-                </Section>
-                <Section title="Audit history" id="audit">
-                  <Loadable loading={audit.loading && !audit.data} error={audit.error} label="Loading the audit history…">
-                    <AuditTimeline events={audit.data?.events ?? []} />
-                  </Loadable>
-                </Section>
-              </div>
-            </div>
-
-            <Section title="Current decision and rules" id="rules">
-              <DecisionCard decision={c.decision} officer />
-            </Section>
-
-            <Section title="All facts on file" id="facts">
-              <FactsTable facts={c.documents.flatMap((d) => d.facts)} showDocument caption="Every fact on this profile" />
-            </Section>
-          </>
-        ) : null}
-      </Loadable>
-    </div>
+              <Panel title="All facts on file" id="facts">
+                <FactsTable facts={c.documents.flatMap((d) => d.facts)} showDocument caption="Every fact on this profile" />
+              </Panel>
+            </>
+          ) : null}
+        </Loadable>
+      </div>
+    </>
   );
 }
 
@@ -131,13 +144,14 @@ function Conflicts({ mismatches }: { mismatches: Mismatch[] }) {
     <div className="space-y-5">
       {mismatches.map((m) => (
         <div key={m.field}>
-          <h3 className="font-semibold">{fieldLabel(m.field)}</h3>
-          <p className="text-sm text-muted">{m.message}</p>
+          <h3 className="text-lg font-bold">{fieldLabel(m.field)}</h3>
+          <p className="text-muted">{m.message}</p>
           <div className={cx("mt-3 grid gap-3", m.groups.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
             {m.groups.map((g, i) => (
-              <div key={i} className="rounded-lg border-2 border-amber-600/50 bg-amber-50 p-4">
+              <div key={i} className="border border-l-[6px] border-warn-edge bg-warn-bg p-4">
+                <p className="text-sm font-semibold text-muted">Value {i + 1}</p>
                 <p className="text-lg font-bold break-words">{showValue(m.field, g.value)}</p>
-                <ul className="mt-2 space-y-1 text-sm">
+                <ul className="mt-2 space-y-1">
                   {g.observations.map((o) => (
                     <li key={o.fact_id}>
                       {documentLabel(o.document_type)} <span className="text-muted">· confidence {o.confidence.toFixed(2)}</span>
@@ -157,7 +171,8 @@ function ReasonField({ id, value, onChange, error }: { id: string; value: string
   return (
     <div>
       <label htmlFor={id} className="field-label">
-        Reason (required)
+        Reason
+        <Req />
       </label>
       <textarea
         id={id}
@@ -165,21 +180,33 @@ function ReasonField({ id, value, onChange, error }: { id: string; value: string
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-err` : undefined}
+        aria-describedby={`${id}-hint`}
       />
-      {error ? (
-        <p id={`${id}-err`} className="mt-1 text-sm font-semibold text-red-900">
-          {error}
-        </p>
-      ) : null}
+      <span id={`${id}-hint`} className={cx("hint", error && "font-semibold text-bad")}>
+        {error ?? `At least ${MIN_REASON} characters. It is recorded in the audit history.`}
+      </span>
     </div>
   );
 }
 
 function checkInputs(officer: string, reason: string): string | null {
-  if (!officer.trim()) return "Enter your officer name at the top of the page first.";
+  if (!officer.trim()) return "Enter your officer name in Officer details first.";
   if (reason.trim().length < MIN_REASON) return `Type a reason of at least ${MIN_REASON} characters.`;
   return null;
+}
+
+function ChoiceLabel({ checked, disabled, children }: { checked: boolean; disabled?: boolean; children: ReactNode }) {
+  return (
+    <label
+      className={cx(
+        "flex min-h-[44px] items-center gap-2 border px-3 py-2 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus",
+        disabled ? "cursor-not-allowed border-line bg-band text-muted" : "cursor-pointer border-edge",
+        checked && !disabled && "border-accent bg-accent-soft",
+      )}
+    >
+      {children}
+    </label>
+  );
 }
 
 function ResolveFlag({ caseId, fact, officer, onDone }: { caseId: number; fact: Fact; officer: string; onDone: (msg: string) => void }) {
@@ -207,23 +234,26 @@ function ResolveFlag({ caseId, fact, officer, onDone }: { caseId: number; fact: 
   };
 
   return (
-    <form onSubmit={submit} className="rounded-lg border border-line p-4" noValidate aria-label={`Resolve ${title}`}>
+    <form onSubmit={submit} className="border border-line p-4" noValidate aria-label={`Resolve ${title}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-bold">{title}</h3>
+        <h3 className="text-lg font-bold">{title}</h3>
         <SourceBadge fact={fact} />
       </div>
       <p className="mt-1">
         Value <strong>{showValue(fact.field, fact.value)}</strong> <span className="text-muted">· confidence {fact.confidence.toFixed(2)}</span>
       </p>
       {fact.flag_reasons.length ? (
-        <ul className="mt-2 list-disc pl-5 text-sm text-amber-950">
+        <ul className="mt-2 list-disc pl-6 text-warn">
           {fact.flag_reasons.map((r, i) => (
             <li key={i}>{r}</li>
           ))}
         </ul>
       ) : null}
       <fieldset className="mt-3">
-        <legend className="sr-only">Resolution for {title}</legend>
+        <legend className="field-label">
+          Resolution
+          <Req />
+        </legend>
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {(
             [
@@ -231,16 +261,10 @@ function ResolveFlag({ caseId, fact, officer, onDone }: { caseId: number; fact: 
               ["reject", "Reject: the value is wrong"],
             ] as const
           ).map(([value, label]) => (
-            <label
-              key={value}
-              className={cx(
-                "flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accent",
-                resolution === value ? "border-accent bg-accent-soft" : "border-line",
-              )}
-            >
-              <input type="radio" name={`res-${fact.fact_id}`} value={value} checked={resolution === value} onChange={() => setResolution(value)} className="accent-[#1d4f91]" />
+            <ChoiceLabel key={value} checked={resolution === value}>
+              <input type="radio" name={`res-${fact.fact_id}`} value={value} checked={resolution === value} onChange={() => setResolution(value)} className="h-4 w-4 accent-[var(--color-accent)]" />
               {label}
-            </label>
+            </ChoiceLabel>
           ))}
         </div>
       </fieldset>
@@ -261,6 +285,7 @@ function DecideForm({ detail, officer, onDone }: { detail: CaseDetail; officer: 
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const reasonId = useId();
+  const overrideId = useId();
 
   useEffect(() => {
     if (action === "approve" && !detail.can_approve) setAction("reject");
@@ -296,9 +321,8 @@ function DecideForm({ detail, officer, onDone }: { detail: CaseDetail; officer: 
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate aria-label="Record an officer decision">
-      {!detail.awaiting_officer_decision ? (
-        <Alert tone="info">This case is {detail.status}. A new decision supersedes the current one; nothing is deleted.</Alert>
-      ) : null}
+      <RequiredNote />
+      {!detail.awaiting_officer_decision ? <Alert tone="info">This case is {detail.status}. A new decision supersedes the current one; nothing is deleted.</Alert> : null}
       {detail.approve_blockers.length ? (
         <Alert tone="warning" title="Approve is blocked">
           <ul className="list-disc pl-5">
@@ -309,17 +333,13 @@ function DecideForm({ detail, officer, onDone }: { detail: CaseDetail; officer: 
         </Alert>
       ) : null}
       <fieldset>
-        <legend className="field-label">Action</legend>
+        <legend className="field-label">
+          Action
+          <Req />
+        </legend>
         <div className="flex flex-col gap-2">
           {options.map((o) => (
-            <label
-              key={o.value}
-              className={cx(
-                "flex min-h-[44px] items-center gap-2 rounded-lg border px-3 py-2 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accent",
-                o.disabled ? "cursor-not-allowed border-line bg-paper text-muted" : "cursor-pointer border-line",
-                action === o.value && !o.disabled && "border-accent bg-accent-soft",
-              )}
-            >
+            <ChoiceLabel key={o.value} checked={action === o.value} disabled={o.disabled}>
               <input
                 type="radio"
                 name="officer-action"
@@ -327,20 +347,21 @@ function DecideForm({ detail, officer, onDone }: { detail: CaseDetail; officer: 
                 checked={action === o.value}
                 disabled={o.disabled}
                 onChange={() => setAction(o.value)}
-                className="accent-[#1d4f91]"
+                className="h-4 w-4 accent-[var(--color-accent)]"
               />
               {o.label}
-              {o.disabled ? <span className="text-xs">(blocked)</span> : null}
-            </label>
+              {o.disabled ? <span className="text-sm">(blocked)</span> : null}
+            </ChoiceLabel>
           ))}
         </div>
       </fieldset>
       {action === "override" ? (
         <div>
-          <label htmlFor="override-to" className="field-label">
+          <label htmlFor={overrideId} className="field-label">
             Override to
+            <Req />
           </label>
-          <select id="override-to" className="input" value={overrideTo} onChange={(e) => setOverrideTo(e.target.value as "approve" | "reject")}>
+          <select id={overrideId} className="input" value={overrideTo} onChange={(e) => setOverrideTo(e.target.value as "approve" | "reject")}>
             <option value="approve">Approved</option>
             <option value="reject">Not eligible</option>
           </select>

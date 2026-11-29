@@ -1,124 +1,171 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { PORTAL } from "../components/Layout";
+import { Icon, type IconName } from "../components/ui";
+
+const SERVICES: { to: string; title: string; body: string; icon: IconName }[] = [
+  { to: "/citizen/apply", title: "Check eligibility and apply", body: "See every rule checked against your verified documents and apply in one step.", icon: "check" },
+  { to: "/citizen/upload", title: "Upload documents once", body: "Identity card, income certificate and marksheet. PNG or JPG, up to 3 MB.", icon: "upload" },
+  { to: "/citizen/track", title: "Track your application", body: "See the status and the decision record for each scheme you applied to.", icon: "clock" },
+  { to: "/console", title: "Officer review", body: "For officers: review uncertain cases and record decisions with reasons.", icon: "person" },
+];
+
+const NOTICES = [
+  { date: "2026-11-28", title: "Demo notice: every profile, document and scheme on this portal is fictional.", tag: "Notice" },
+  { date: "2026-11-27", title: "Merit Book Grant (demo scheme) is open: marks of at least 75% and family income up to ₹5,00,000.", tag: "Scheme update" },
+  { date: "2026-11-26", title: "Scholarship and Fee Waiver (demo) rulesets 2026.2: date of birth now counts as identity evidence.", tag: "Scheme update" },
+  { date: "2026-11-25", title: "Scheduled reset: the demo database is reset before each presentation.", tag: "Maintenance" },
+];
 
 const STEPS = [
-  {
-    n: "1",
-    title: "Upload once",
-    body: "A citizen uploads an identity card, income certificate and marksheet. The image quality is measured, then a model reads each field into a fixed schema.",
-  },
-  {
-    n: "2",
-    title: "Verify the facts",
-    body: "Validators, confidence checks and cross-document comparison decide which facts are verified. Anything uncertain is flagged, never guessed.",
-  },
-  {
-    n: "3",
-    title: "Reuse everywhere",
-    body: "Every scheme checks the same verified facts against versioned rules. Rejected for one scheme? See what else you qualify for, with no re-upload.",
-  },
+  { n: "1", title: "Upload once", body: "The image quality is measured, then a model reads each field into a fixed form. Nothing is guessed." },
+  { n: "2", title: "Verify the facts", body: "Validators, confidence checks and cross-document comparison decide which facts are verified." },
+  { n: "3", title: "Reuse everywhere", body: "Every scheme checks the same verified facts against versioned rules. Uncertain cases go to an officer." },
 ];
 
-const TRUST = [
-  { title: "Rules decide, not AI", body: "Eligibility comes from deterministic rules in versioned files. The model only reads documents." },
-  { title: "Officers decide uncertain cases", body: "Blurry scans, low confidence and conflicting documents go to an officer. Nothing automatic can close them." },
-  { title: "Every step on the record", body: "Decisions are never edited, only superseded. Each one has an actor, a time and, for officers, a typed reason." },
-  { title: "Honest about its sources", body: "Every fact says whether it was read live, replayed from a cache of an earlier real run, or loaded from seed fixtures." },
+const QUICK_LINKS = [
+  { to: "/citizen/apply", label: "Check scheme eligibility" },
+  { to: "/citizen/upload", label: "Upload a document" },
+  { to: "/citizen/track", label: "Track an application" },
+  { to: "/console", label: "Officer review queue" },
+  { to: "/how-it-works", label: "How decisions are made" },
+  { to: "/accessibility", label: "Accessibility statement" },
 ];
+
+function noticeDate(iso: string): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
 
 export function Landing() {
   useEffect(() => {
-    document.title = "VerifyOnce · Verify once, reuse everywhere";
+    document.title = `Home · ${PORTAL}`;
   }, []);
 
   return (
-    <div className="space-y-14">
-      <section className="grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
-        <div>
-          <p className="text-sm font-semibold tracking-wide text-accent uppercase">AI for the government office</p>
-          <h1 className="mt-2 text-4xl font-bold text-ink sm:text-5xl">Verify once, reuse everywhere</h1>
-          <p className="mt-4 max-w-xl text-lg text-muted">
-            Citizens prove the same facts again for every scheme. VerifyOnce verifies their documents once, lets clear rules decide
-            eligibility, and sends only the uncertain cases to an officer.
-          </p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Link to="/citizen" className="btn btn-primary px-6 text-base">
-              Try as a citizen
-            </Link>
-            <Link to="/console" className="btn btn-secondary px-6 text-base">
-              Officer console
-            </Link>
-          </div>
-        </div>
-        <figure className="card p-5" aria-labelledby="example-caption">
-          <figcaption id="example-caption" className="text-xs font-semibold tracking-wide text-muted uppercase">Example outcomes from the synthetic demo</figcaption>
-          <ul className="mt-3 space-y-3 text-[0.95rem]">
-            <li className="flex items-center justify-between gap-3 rounded-lg border border-line p-3">
-              <span>
-                <strong>State Student Scholarship</strong>
-                <span className="block text-sm text-muted">Marks 52% below the 60% minimum</span>
-              </span>
-              <span className="rounded-full border border-red-700/30 bg-red-50 px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap text-red-900">
-                ✕ Not eligible
-              </span>
-            </li>
-            <li className="flex items-center justify-between gap-3 rounded-lg border border-line p-3">
-              <span>
-                <strong>Income-Based Fee Waiver</strong>
-                <span className="block text-sm text-muted">Same documents, no re-upload</span>
-              </span>
-              <span className="rounded-full border border-green-700/30 bg-green-50 px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap text-green-900">
-                ✓ Approved
-              </span>
-            </li>
-            <li className="flex items-center justify-between gap-3 rounded-lg border border-line p-3">
-              <span>
-                <strong>Blurry marksheet scan</strong>
-                <span className="block text-sm text-muted">Sharpness 8.3, minimum 35</span>
-              </span>
-              <span className="rounded-full border border-amber-700/40 bg-amber-50 px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap text-amber-950">
-                ! Officer review
-              </span>
-            </li>
-          </ul>
-        </figure>
-      </section>
-
-      <section aria-labelledby="steps">
-        <h2 id="steps" className="text-2xl font-bold text-ink">
-          How it works in three steps
-        </h2>
-        <ol className="mt-5 grid gap-4 md:grid-cols-3">
-          {STEPS.map((s) => (
-            <li key={s.n} className="card p-5">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-accent text-lg font-bold text-white" aria-hidden="true">
-                {s.n}
-              </span>
-              <h3 className="mt-3 text-lg font-bold">{s.title}</h3>
-              <p className="mt-1 text-muted">{s.body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section aria-labelledby="trust" className="rounded-2xl bg-accent-soft p-6 sm:p-8">
-        <h2 id="trust" className="text-2xl font-bold text-ink">
-          Why you can trust the outcome
-        </h2>
-        <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          {TRUST.map((t) => (
-            <div key={t.title}>
-              <h3 className="font-bold text-accent-strong">{t.title}</h3>
-              <p className="mt-1 text-ink">{t.body}</p>
+    <>
+      <div className="border-b border-line bg-band">
+        <div className="wrap grid gap-6 py-6 lg:grid-cols-[1.6fr_1fr]">
+          <div>
+            <h1 className="text-3xl font-bold sm:text-[2.1rem]">Welcome to the {PORTAL}</h1>
+            <p className="mt-3 max-w-2xl text-lg text-ink">
+              Upload your documents once. They are verified, then reused for every scheme you apply to. Clear rules decide
+              eligibility, and an officer reviews every uncertain case.
+            </p>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+              <Link to="/citizen/apply" className="btn btn-primary">
+                Check eligibility and apply
+              </Link>
+              <Link to="/help" className="btn btn-secondary">
+                Read the help guide
+              </Link>
             </div>
-          ))}
+          </div>
+
+          <section className="panel self-start" aria-labelledby="notices">
+            <div className="panel-head">
+              <h2 id="notices" className="text-lg font-bold">
+                Announcements and notices
+              </h2>
+            </div>
+            <ul className="divide-y divide-line">
+              {NOTICES.map((n) => (
+                <li key={n.title} className="px-4 py-3 sm:px-5">
+                  <p className="text-sm text-muted">
+                    <time dateTime={n.date}>{noticeDate(n.date)}</time> · <span className="font-semibold">{n.tag}</span>
+                  </p>
+                  <p className="text-ink">{n.title}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
-        <p className="mt-6">
-          <Link to="/how-it-works" className="font-semibold text-accent underline underline-offset-4">
-            See the architecture and the limitations
-          </Link>
-        </p>
-      </section>
-    </div>
+      </div>
+
+      <div className="wrap space-y-10 py-8">
+        <section aria-labelledby="services">
+          <h2 id="services" className="border-b border-line pb-2 text-2xl font-bold">
+            Services
+          </h2>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {SERVICES.map((s) => (
+              <li key={s.to} className="flex flex-col border border-line border-t-4 border-t-accent bg-surface p-4">
+                <span className="text-accent">
+                  <Icon name={s.icon} className="h-6 w-6" />
+                </span>
+                <h3 className="mt-2 text-lg font-bold">
+                  <Link to={s.to}>{s.title}</Link>
+                </h3>
+                <p className="mt-1 text-ink">{s.body}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="how" className="border border-line bg-band p-5 sm:p-6">
+          <h2 id="how" className="text-2xl font-bold">
+            How it works
+          </h2>
+          <ol className="mt-4 grid gap-6 md:grid-cols-3">
+            {STEPS.map((s) => (
+              <li key={s.n} className="flex gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-navy text-lg font-bold text-on-navy" aria-hidden="true">
+                  {s.n}
+                </span>
+                <div>
+                  <h3 className="text-lg font-bold">
+                    <span className="sr-only">Step {s.n}: </span>
+                    {s.title}
+                  </h3>
+                  <p className="mt-1 text-ink">{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-5">
+            <Link to="/how-it-works">Read how decisions are made, and the limitations</Link>
+          </p>
+        </section>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <section className="panel" aria-labelledby="quick-links">
+            <div className="panel-head">
+              <h2 id="quick-links" className="text-lg font-bold">
+                Quick links
+              </h2>
+            </div>
+            <ul className="panel-body grid gap-2 sm:grid-cols-2">
+              {QUICK_LINKS.map((q) => (
+                <li key={q.to} className="flex items-center gap-1.5">
+                  <span className="text-accent">
+                    <Icon name="chevron" className="h-3.5 w-3.5" />
+                  </span>
+                  <Link to={q.to}>{q.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="panel" aria-labelledby="help-support">
+            <div className="panel-head">
+              <h2 id="help-support" className="text-lg font-bold">
+                Help and support
+              </h2>
+            </div>
+            <div className="panel-body space-y-2">
+              <p>
+                New to the portal? The <Link to="/help">Help and FAQs</Link> page explains documents, file types and what each
+                status means.
+              </p>
+              <p>
+                For accessibility needs, read the <Link to="/accessibility">accessibility statement</Link>. Use the text size and
+                high contrast controls at the top of every page.
+              </p>
+              <p className="text-sm text-muted">
+                This is a fictional demonstration. <Link to="/contact">Contact details</Link> are for illustration only.
+              </p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </>
   );
 }

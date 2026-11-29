@@ -26,7 +26,7 @@ Built for Homingo Hackathon Edition 01, Automation track, problem statement B2: 
 
 ## What it does
 
-A public website (React, served by the API itself) has a landing page, a citizen area, an officer console, and a How it works page. A Streamlit UI remains as a local fallback.
+The public website (React, served by the API itself) is styled as a government service portal: the "VerifyOnce Citizen Service Portal" of a fictional "Department of Citizen Services (Demo)", with an original shield seal (no real emblem, flag or department). It has a home page, citizen services (upload documents, apply for schemes, track applications), an officer console, How it works, Help, and accessibility, privacy, terms, contact and sitemap pages. Every page has text-size (A-, A, A+) and high-contrast controls, a skip link and a breadcrumb trail. A Streamlit UI remains as a local fallback.
 
 - **Citizen:** pick or create a profile and upload an ID card, income certificate and marksheet once (drag and drop, PNG or JPG up to 3 MB, or one of the synthetic samples). Each field is shown with its confidence, its status (verified or flagged) and the plain reason for any flag.
 - **Apply:** apply for any scheme. The answer comes with a rule-by-rule table. If a scheme rejects you, the app suggests others you may qualify for, and you can apply with the same verified profile and no re-upload.
@@ -91,7 +91,8 @@ The API answers under `/api/...` (interactive docs at `/docs`). Its original unp
 .venv\Scripts\python.exe -m streamlit run frontend\app.py --server.port 8501
 ```
 
-- **Every page** shows a permanent "Synthetic data - demo only. Never upload real documents." strip (a "SYNTHETIC DATA - DEMO ONLY" banner in Streamlit). The website's footer shows the system status: API and database, model, live or cache-first extraction, thresholds, public demo on or off.
+- **Every page** shows a permanent "Synthetic data - demo only. Never upload real documents." notice bar (a "SYNTHETIC DATA - DEMO ONLY" banner in Streamlit) and a "Demo environment" label. The website's footer has a System status line: API and database, model, live or cache-first extraction, thresholds, public demo on or off.
+- **Accessibility:** WCAG 2.1 AA contrast in both colour modes, landmarks, one h1 per page, labelled form controls with required markers, statuses as text plus icon, and layouts that work at 320 px and at 200% zoom. The font (Source Sans 3, SIL Open Font License) is bundled and served by the app itself.
 - **Display rules:** ID numbers are always masked. Every extracted fact carries a badge saying where it came from: `live` or `cache` and the model, or "seed fixture" for seeded data.
 - **Errors:** failures show a short message, never a stack trace. Details stay in the server windows.
 
@@ -277,7 +278,7 @@ There are no database migrations. After pulling a change to the data model, run 
 .venv\Scripts\python.exe -m pytest -m live --run-live -s     # opt-in: 3 real Gemini calls
 ```
 
-Browser smoke test (opt-in, free). It drives the Edge or Chrome already installed on Windows, so there is no browser download. It loads every page, checks the phone layout, and runs the reject-then-fee-waiver flow:
+Browser smoke test (opt-in, free). It drives the Edge or Chrome already installed on Windows, so there is no browser download. It checks every page's structure (one h1, breadcrumb, header, notice, footer), that no page scrolls sideways at 375 or 320 px, that the text-size, high-contrast, skip-link and language controls work, that form controls are labelled, and runs the reject-then-fee-waiver and officer flows:
 ```powershell
 .venv\Scripts\python.exe -m pip install -r requirements-e2e.txt
 .venv\Scripts\python.exe -m pytest -m e2e --run-e2e

@@ -6,6 +6,8 @@ import { defineConfig } from "vite";
 // `npm run dev` serves the site on :5173 and forwards /api to the API on :8000.
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Shown as "Last updated" in the footer: the date the site was built.
+  define: { __LAST_UPDATED__: JSON.stringify(new Date().toISOString().slice(0, 10)) },
   build: { outDir: "dist", emptyOutDir: true, sourcemap: false },
   server: { proxy: { "/api": "http://127.0.0.1:8000" } },
 });

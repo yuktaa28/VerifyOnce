@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { api, demoPin } from "../api";
 import { useSystem } from "./status";
-import { Alert, errorText } from "./ui";
+import { Alert, Req, errorText } from "./ui";
 
 const NAME_KEY = "verifyonce.officerName";
 
@@ -42,58 +42,73 @@ export function OfficerIdentity({ name, onName }: { name: string; onName: (v: st
   };
 
   return (
-    <div className="card grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
-      <div>
-        <label htmlFor={ids.name} className="field-label">
-          Officer name
-        </label>
-        <input
-          id={ids.name}
-          className="input"
-          value={name}
-          placeholder="Demo Officer"
-          autoComplete="off"
-          onChange={(e) => onName(e.target.value)}
-        />
-        <p className="mt-1 text-xs text-muted">Recorded on every officer action. This demo has no login.</p>
+    <section className="panel" aria-labelledby="officer-identity">
+      <div className="panel-head">
+        <h2 id="officer-identity" className="text-lg font-bold">
+          Officer details
+        </h2>
       </div>
-      {status?.officer_pin_required ? (
+      <div className="panel-body grid gap-5 sm:grid-cols-2">
         <div>
-          {status.officer_actions_enabled ? (
-            <>
-              <label htmlFor={ids.pin} className="field-label">
-                Demo PIN
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id={ids.pin}
-                  type="password"
-                  className="input"
-                  value={pin}
-                  autoComplete="off"
-                  onChange={(e) => {
-                    setPin(e.target.value);
-                    setPinState(null);
-                  }}
-                />
-                <button type="button" className="btn btn-secondary shrink-0" onClick={() => void checkPin()}>
-                  Use PIN
-                </button>
-              </div>
-              <p className="mt-1 text-xs text-muted">Officer actions on the public demo need the PIN. Viewing does not.</p>
-              {pinState ? (
-                <div className="mt-2">
-                  <Alert tone={pinState.tone}>{pinState.text}</Alert>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <Alert tone="warning" title="Officer actions are off">
-              This public demo has no PIN set, so cases can be viewed but not decided.
-            </Alert>
-          )}
+          <label htmlFor={ids.name} className="field-label">
+            Officer name
+            <Req />
+          </label>
+          <input
+            id={ids.name}
+            className="input"
+            value={name}
+            placeholder="Demo Officer"
+            autoComplete="off"
+            aria-describedby={`${ids.name}-hint`}
+            onChange={(e) => onName(e.target.value)}
+          />
+          <span id={`${ids.name}-hint`} className="hint">
+            Recorded on every officer action. This demo has no login.
+          </span>
         </div>
-      ) : null}
-    </div>
+        {status?.officer_pin_required ? (
+          <div>
+            {status.officer_actions_enabled ? (
+              <>
+                <label htmlFor={ids.pin} className="field-label">
+                  Demo PIN
+                  <Req />
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id={ids.pin}
+                    type="password"
+                    className="input"
+                    value={pin}
+                    autoComplete="off"
+                    aria-describedby={`${ids.pin}-hint`}
+                    onChange={(e) => {
+                      setPin(e.target.value);
+                      setPinState(null);
+                    }}
+                  />
+                  <button type="button" className="btn btn-secondary shrink-0" onClick={() => void checkPin()}>
+                    Use PIN
+                  </button>
+                </div>
+                <span id={`${ids.pin}-hint`} className="hint">
+                  Officer actions on the public demo need the PIN. Viewing does not.
+                </span>
+                {pinState ? (
+                  <div className="mt-2">
+                    <Alert tone={pinState.tone}>{pinState.text}</Alert>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <Alert tone="warning" title="Officer actions are off">
+                This public demo has no PIN set, so cases can be viewed but not decided.
+              </Alert>
+            )}
+          </div>
+        ) : null}
+      </div>
+    </section>
   );
 }

@@ -1,15 +1,25 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import "@fontsource/source-sans-3/latin-400.css";
+import "@fontsource/source-sans-3/latin-ext-400.css";
+import "@fontsource/source-sans-3/latin-600.css";
+import "@fontsource/source-sans-3/latin-ext-600.css";
+import "@fontsource/source-sans-3/latin-700.css";
+import "@fontsource/source-sans-3/latin-ext-700.css";
 import "./index.css";
 import { Layout } from "./components/Layout";
 import { SystemProvider } from "./components/status";
+import { applySavedPrefs } from "./prefs";
 import { CaseView } from "./pages/CaseView";
-import { Citizen } from "./pages/Citizen";
+import { CitizenApply, CitizenHub, CitizenTrack, CitizenUpload } from "./pages/Citizen";
 import { Console } from "./pages/Console";
 import { HowItWorks } from "./pages/HowItWorks";
+import { Accessibility, Contact, Help, Privacy, Sitemap, Terms } from "./pages/InfoPages";
 import { Landing } from "./pages/Landing";
 import { NotFound } from "./pages/NotFound";
+
+applySavedPrefs();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -18,10 +28,19 @@ createRoot(document.getElementById("root")!).render(
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Landing />} />
-            <Route path="citizen" element={<Citizen />} />
+            <Route path="citizen" element={<CitizenHub />} />
+            <Route path="citizen/upload" element={<CitizenUpload />} />
+            <Route path="citizen/apply" element={<CitizenApply />} />
+            <Route path="citizen/track" element={<CitizenTrack />} />
             <Route path="console" element={<Console />} />
             <Route path="console/case/:id" element={<CaseView />} />
             <Route path="how-it-works" element={<HowItWorks />} />
+            <Route path="help" element={<Help />} />
+            <Route path="accessibility" element={<Accessibility />} />
+            <Route path="privacy" element={<Privacy />} />
+            <Route path="terms" element={<Terms />} />
+            <Route path="contact" element={<Contact />} />
+            <Route path="sitemap" element={<Sitemap />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

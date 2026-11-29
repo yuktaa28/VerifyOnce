@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { ApiError } from "../api";
 import { FACT_STATUS_LABELS, sourceOf, verdictLabel } from "../format";
 import type { AppStatus, Fact, Verdict } from "../types";
@@ -43,41 +44,73 @@ export function errorText(exc: unknown): string {
   return "Something went wrong in the page. Reload and try again.";
 }
 
-// --- Badges -------------------------------------------------------------------------
+// --- Icons (decorative: the text next to them always carries the meaning) ------------
 
-const VERDICT_STYLE: Record<Verdict, string> = {
-  approve: "border-green-700/30 bg-green-50 text-green-900",
-  reject: "border-red-700/30 bg-red-50 text-red-900",
-  needs_human_review: "border-amber-700/40 bg-amber-50 text-amber-950",
+const ICONS = {
+  check: "M4 10.5l4 4 8-9",
+  cross: "M5 5l10 10M15 5L5 15",
+  alert: "M10 3l8 14H2L10 3zm0 5v4m0 2.5v.5",
+  clock: "M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM10 6v4.5l3 2",
+  info: "M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM10 9v5m0-7.5v.5",
+  person: "M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm-6.5 7.5c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5",
+  chevron: "M7.5 4.5L13 10l-5.5 5.5",
+  doc: "M5 2.5h7l3.5 3.5v11.5H5zM12 2.5V6h3.5M7.5 10h5M7.5 13h5",
+  upload: "M10 13V3.5M6 7.5l4-4 4 4M3.5 13v3.5h13V13",
+  list: "M7 5h10M7 10h10M7 15h10M3 5h.5M3 10h.5M3 15h.5",
+  shield: "M10 2l7 2.5v5c0 4.5-3 7.5-7 8.5-4-1-7-4-7-8.5v-5L10 2z",
+  help: "M10 2.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM7.8 7.8a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .8-1 1.5v.6M10 14.3v.4",
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+export function Icon({ name, className = "h-4 w-4" }: { name: IconName; className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" className={cx("shrink-0", className)} aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+// --- Status labels: text plus icon, never colour alone -------------------------------
+
+const TONE_TAG = {
+  ok: "border-ok-edge bg-ok-bg text-ok",
+  bad: "border-bad-edge bg-bad-bg text-bad",
+  warn: "border-warn-edge bg-warn-bg text-warn",
+  info: "border-info-edge bg-info-bg text-info",
+  plain: "border-edge bg-surface text-ink",
+} as const;
+
+const VERDICT_TAG: Record<Verdict, { tone: keyof typeof TONE_TAG; icon: IconName }> = {
+  approve: { tone: "ok", icon: "check" },
+  reject: { tone: "bad", icon: "cross" },
+  needs_human_review: { tone: "warn", icon: "alert" },
 };
-const VERDICT_ICON: Record<Verdict, string> = { approve: "✓", reject: "✕", needs_human_review: "!" };
 
 export function VerdictBadge({ verdict, prefix }: { verdict: Verdict | null | undefined; prefix?: string }) {
   if (!verdict) return <span className="text-muted">—</span>;
+  const v = VERDICT_TAG[verdict];
   return (
-    <span
-      className={cx(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap",
-        VERDICT_STYLE[verdict],
-      )}
-    >
-      <span aria-hidden="true">{VERDICT_ICON[verdict]}</span>
+    <span className={cx("tag", TONE_TAG[v.tone])}>
+      <Icon name={v.icon} />
       {prefix ? `${prefix} ` : ""}
       {verdictLabel(verdict)}
     </span>
   );
 }
 
-const FACT_STYLE: Record<string, string> = {
-  verified: "bg-green-50 text-green-900 border-green-700/30",
-  flagged: "bg-amber-50 text-amber-950 border-amber-700/40",
-  rejected: "bg-red-50 text-red-900 border-red-700/30",
-  unverified: "bg-paper text-muted border-line",
+const FACT_TAG: Record<string, { tone: keyof typeof TONE_TAG; icon: IconName }> = {
+  verified: { tone: "ok", icon: "check" },
+  flagged: { tone: "warn", icon: "alert" },
+  rejected: { tone: "bad", icon: "cross" },
+  unverified: { tone: "plain", icon: "clock" },
 };
 
 export function FactStatusBadge({ status, reviewedBy }: { status: string; reviewedBy?: string | null }) {
+  const f = FACT_TAG[status] ?? FACT_TAG.unverified;
   return (
-    <span className={cx("inline-block rounded-md border px-2 py-0.5 text-xs font-semibold whitespace-nowrap", FACT_STYLE[status])}>
+    <span className={cx("tag text-xs", TONE_TAG[f.tone])}>
+      <Icon name={f.icon} className="h-3.5 w-3.5" />
       {FACT_STATUS_LABELS[status] ?? status}
       {reviewedBy ? <span className="font-normal"> · {reviewedBy}</span> : null}
     </span>
@@ -85,55 +118,62 @@ export function FactStatusBadge({ status, reviewedBy }: { status: string; review
 }
 
 const SOURCE_STYLE = {
-  live: "border-accent bg-accent text-white",
-  cache: "border-accent/50 bg-accent-soft text-accent-strong",
-  seed: "border-dashed border-[#6b7280] bg-white text-muted",
-  unknown: "border-line bg-paper text-muted",
+  live: "border-accent bg-accent text-on-accent",
+  cache: "border-accent bg-accent-soft text-accent-strong",
+  seed: "border-dashed border-edge bg-surface text-muted",
+  unknown: "border-line bg-band text-muted",
 };
 
 /** The live / cache / seed-fixture badge, with the model name. */
 export function SourceBadge({ fact }: { fact: Pick<Fact, "source" | "extraction_source" | "extraction_model"> }) {
   const s = sourceOf(fact);
   return (
-    <span
-      title={s.title}
-      className={cx("inline-block rounded-md border px-2 py-0.5 font-mono text-xs whitespace-nowrap", SOURCE_STYLE[s.kind])}
-    >
+    <span title={s.title} className={cx("inline-block rounded-[3px] border px-2 py-0.5 font-mono text-xs whitespace-nowrap", SOURCE_STYLE[s.kind])}>
       {s.label}
       <span className="sr-only">. {s.title}</span>
     </span>
   );
 }
 
-const APP_STATUS_STYLE: Record<string, string> = {
-  "awaiting officer decision": "bg-amber-100 text-amber-950 border-amber-700/40",
-  "decided by officer": "bg-accent-soft text-accent-strong border-accent/40",
-  "decided automatically": "bg-paper text-ink border-line",
+const APP_STATUS_TAG: Record<string, { tone: keyof typeof TONE_TAG; icon: IconName }> = {
+  "awaiting officer decision": { tone: "warn", icon: "clock" },
+  "decided by officer": { tone: "info", icon: "person" },
+  "decided automatically": { tone: "plain", icon: "check" },
 };
 
 export function AppStatusBadge({ status }: { status: AppStatus | string }) {
+  const a = APP_STATUS_TAG[status] ?? { tone: "plain" as const, icon: "info" as const };
   return (
-    <span className={cx("inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap", APP_STATUS_STYLE[status])}>
+    <span className={cx("tag text-xs", TONE_TAG[a.tone])}>
+      <Icon name={a.icon} className="h-3.5 w-3.5" />
       {status}
     </span>
   );
 }
 
-// --- Feedback -----------------------------------------------------------------------
+// --- Messages -----------------------------------------------------------------------
 
 type Tone = "info" | "success" | "warning" | "error";
-const TONE: Record<Tone, string> = {
-  info: "border-accent/30 bg-accent-soft text-ink",
-  success: "border-green-700/30 bg-green-50 text-green-950",
-  warning: "border-amber-700/40 bg-amber-50 text-amber-950",
-  error: "border-red-700/40 bg-red-50 text-red-950",
+const ALERT: Record<Tone, { cls: string; icon: IconName; word: string }> = {
+  info: { cls: "border-info-edge bg-info-bg", icon: "info", word: "Information" },
+  success: { cls: "border-ok-edge bg-ok-bg", icon: "check", word: "Success" },
+  warning: { cls: "border-warn-edge bg-warn-bg", icon: "alert", word: "Warning" },
+  error: { cls: "border-bad-edge bg-bad-bg", icon: "cross", word: "Error" },
 };
+const ALERT_TEXT: Record<Tone, string> = { info: "text-info", success: "text-ok", warning: "text-warn", error: "text-bad" };
 
 export function Alert({ tone = "info", title, children, role }: { tone?: Tone; title?: ReactNode; children?: ReactNode; role?: string }) {
+  const a = ALERT[tone];
   return (
-    <div className={cx("rounded-lg border px-4 py-3 text-[0.95rem]", TONE[tone])} role={role ?? (tone === "error" ? "alert" : undefined)}>
-      {title ? <p className="font-semibold">{title}</p> : null}
-      {children ? <div className={title ? "mt-1" : undefined}>{children}</div> : null}
+    <div className={cx("flex gap-3 border border-l-[6px] px-4 py-3 text-ink", a.cls)} role={role ?? (tone === "error" ? "alert" : undefined)}>
+      <span className={cx("mt-0.5", ALERT_TEXT[tone])}>
+        <Icon name={a.icon} className="h-5 w-5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <span className="sr-only">{a.word}: </span>
+        {title ? <p className="font-bold">{title}</p> : null}
+        {children ? <div className={title ? "mt-1" : undefined}>{children}</div> : null}
+      </div>
     </div>
   );
 }
@@ -153,26 +193,95 @@ export function Loadable({ loading, error, children, label }: { loading: boolean
   return <>{children}</>;
 }
 
-export function PageTitle({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
+// --- Page structure -----------------------------------------------------------------
+
+export interface Crumb {
+  label: string;
+  to?: string;
+}
+
+export function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
-    <header className="mb-6">
-      {eyebrow ? <p className="text-sm font-semibold tracking-wide text-accent uppercase">{eyebrow}</p> : null}
-      <h1 className="mt-1 text-2xl font-bold text-ink sm:text-3xl">{title}</h1>
-      {children ? <div className="mt-2 max-w-3xl text-muted">{children}</div> : null}
-    </header>
+    <nav aria-label="Breadcrumb" className="text-sm">
+      <ol className="flex flex-wrap items-center gap-x-1 gap-y-1">
+        {items.map((c, i) => {
+          const last = i === items.length - 1;
+          return (
+            <li key={`${c.label}-${i}`} className="flex items-center gap-1">
+              {i > 0 ? <Icon name="chevron" className="h-3.5 w-3.5 text-muted" /> : null}
+              {last || !c.to ? (
+                <span aria-current={last ? "page" : undefined} className="text-ink">
+                  {c.label}
+                </span>
+              ) : (
+                <Link to={c.to}>{c.label}</Link>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 
-export function Section({ title, id, children, aside }: { title: string; id?: string; children: ReactNode; aside?: ReactNode }) {
+/** Grey band under the navigation: breadcrumb, the page's only h1, and a short lead. */
+export function PageHeader({ crumbs, title, children }: { crumbs?: Crumb[]; title: string; children?: ReactNode }) {
   return (
-    <section className="card p-4 sm:p-6" aria-labelledby={id}>
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="text-lg font-bold text-ink sm:text-xl">
+    <div className="border-b border-line bg-band">
+      <div className="wrap py-5">
+        {crumbs ? <Breadcrumbs items={[{ label: "Home", to: "/" }, ...crumbs]} /> : null}
+        <h1 className={cx("text-3xl font-bold sm:text-[2.1rem]", crumbs && "mt-3")}>{title}</h1>
+        {children ? <div className="mt-2 max-w-3xl text-lg text-muted">{children}</div> : null}
+      </div>
+    </div>
+  );
+}
+
+/** A titled panel: a bordered box with a grey heading strip. */
+export function Panel({ title, id, children, aside, className }: { title: string; id?: string; children: ReactNode; aside?: ReactNode; className?: string }) {
+  return (
+    <section className={cx("panel", className)} aria-labelledby={id}>
+      <div className="panel-head flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id={id} className="text-xl font-bold">
           {title}
         </h2>
         {aside}
       </div>
-      {children}
+      <div className="panel-body">{children}</div>
     </section>
+  );
+}
+
+/** Label-and-value rows, for summaries such as the case summary. */
+export function SummaryList({ rows }: { rows: { label: string; value: ReactNode }[] }) {
+  return (
+    <dl className="divide-y divide-line">
+      {rows.map((r) => (
+        <div key={r.label} className="grid gap-1 py-2.5 sm:grid-cols-[13rem_1fr] sm:gap-4">
+          <dt className="font-semibold text-ink">{r.label}</dt>
+          <dd className="min-w-0 text-ink">{r.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function RequiredNote() {
+  return (
+    <p className="text-sm text-muted">
+      Fields marked <span className="req">*</span> are required.
+    </p>
+  );
+}
+
+export function Req() {
+  return (
+    <>
+      {" "}
+      <span className="req" aria-hidden="true">
+        *
+      </span>
+      <span className="sr-only"> (required)</span>
+    </>
   );
 }
