@@ -4,9 +4,17 @@ Citizens prove the same facts again and again: the same identity card, income ce
 
 Built for Homingo Hackathon Edition 01, Automation track, problem statement B2: AI for the government office. **All people, documents and schemes in this repo are fictional.**
 
+Built with AI assistance (Claude Code). All design decisions, testing and review were done by the author.
+
 > **Demo video: TODO.** Add the link here before submitting.
 
-> **Screenshot: TODO.** Add `docs/screenshot.png` (the home page, or an application result with its rule table), then replace this line with `![VerifyOnce Citizen Service Portal](docs/screenshot.png)`.
+![VerifyOnce Citizen Service Portal showing a scholarship rejection and the fee waiver offer](docs/screenshot.png)
+
+*Arjun Mehta, a fictional demo applicant, is not eligible for the scholarship on marks, and the site offers the fee waiver he qualifies for with the same documents.*
+
+![Officer console showing a case that waits for an officer, with the name conflict shown side by side](docs/screenshot-officer.png)
+
+*Ishan Rao's income certificate spells his name "Ishan Rau", so his case waits for an officer, with both values side by side and approval blocked until they are resolved.*
 
 ## Run it in 5 minutes without any API key
 
@@ -33,6 +41,8 @@ python3.13 -m venv .venv
 .venv/bin/python scripts/demo_reset.py
 .venv/bin/python scripts/serve.py
 ```
+
+Tested on Windows with Python 3.13. The macOS and Linux commands follow the same steps but have not been tested.
 
 Open http://127.0.0.1:8000. If port 8000 is taken, add `--port 8080` to the last command and open that port instead.
 
