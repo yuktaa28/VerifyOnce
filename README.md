@@ -18,7 +18,7 @@ Built with AI assistance (Claude Code). All design decisions, testing and review
 
 ## Live demo
 
-**URL: TODO** (add the Render link here once it is deployed).
+**[verifyonce.onrender.com](https://verifyonce.onrender.com)**
 
 - It runs on Render's free plan, which sleeps when nobody has used it for a while. The first load after that can take about a minute.
 - Officer actions (resolve evidence, approve, reject) need the demo PIN: **TODO**. Viewing the queue and cases does not.
