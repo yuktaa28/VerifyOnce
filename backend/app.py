@@ -73,7 +73,11 @@ WEBSITE_CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self'
 
 
 def client_ip(request: Request) -> str:
-    """The caller's address as the server sees it. Forwarded headers are not trusted."""
+    """The caller's address, used as the rate-limit key.
+
+    uvicorn sets it. Behind a trusted proxy (TRUSTED_PROXIES, see web_safety.trusted_proxies)
+    it is the visitor's address from X-Forwarded-For; from anywhere else, forwarded headers
+    are ignored and it is the connecting address."""
     return request.client.host if request.client else "unknown"
 
 

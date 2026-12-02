@@ -6,6 +6,7 @@ import dataclasses
 from collections.abc import Iterator
 
 import pytest
+import uvicorn
 from fastapi.testclient import TestClient
 
 from backend import config
@@ -13,7 +14,8 @@ from backend.app import create_app
 from backend.config import Settings
 from backend.extraction import Extractor, GeminiProvider
 from backend.seed import FEE_WAIVER, SCHOLARSHIP, seed_database
-from backend.web_safety import MAX_UPLOAD_BYTES, PNG_SIGNATURE, RateLimiter, UploadRejected, check_upload, pin_matches
+from backend.web_safety import (MAX_UPLOAD_BYTES, PNG_SIGNATURE, RateLimiter, UploadRejected, check_upload,
+                                pin_matches, trusted_proxies)
 from conftest import FakeGemini, faithful_reply, manifest_doc, sha256_of, upload
 
 TEST_PIN = "test-pin-4821"  # a test value for these tests only
@@ -287,6 +289,69 @@ def test_pin_check_endpoint_and_constant_time_compare(settings):
         assert client.post("/api/demo-pin").status_code == 403
 
 
+# --- Visitor addresses behind a hosting proxy (Render) ---------------------------------------
+
+RENDER_LB = "10.20.30.40"  # Render's load balancer: every request reaches the app from here
+VIA_PROXIES = ("172.71.1.2", "10.9.8.7")  # appended on the way: a Cloudflare edge node, Render's network
+VISITOR_A, VISITOR_B = "203.0.113.10", "198.51.100.20"  # documentation addresses (RFC 5737)
+
+
+def served_by_uvicorn(app, forwarded_allow_ips: str | None, peer: str) -> TestClient:
+    """The app wrapped exactly as uvicorn wraps it for scripts/serve.py (proxy headers on),
+    with requests arriving from ``peer``."""
+    server_config = uvicorn.Config(app, proxy_headers=True, forwarded_allow_ips=forwarded_allow_ips, log_config=None)
+    server_config.load()
+    return TestClient(server_config.loaded_app, client=(peer, 5555))
+
+
+def pin_status(client: TestClient, guess: str, *sent_by_visitor: str) -> int:
+    """POST /api/demo-pin with X-Forwarded-For as Render delivers it: whatever the visitor sent,
+    then the visitor's real address, then the proxies."""
+    forwarded = ", ".join((*sent_by_visitor, *VIA_PROXIES))
+    return client.post("/api/demo-pin", headers={"X-Demo-Pin": guess, "X-Forwarded-For": forwarded}).status_code
+
+
+def test_trusted_proxies_setting():
+    assert trusted_proxies(None) is None and trusted_proxies("  ") is None  # uvicorn default: this machine only
+    render = trusted_proxies("Render").split(",")
+    for network in ("10.0.0.0/8", "172.64.0.0/13", "2606:4700::/32", "127.0.0.0/8"):
+        assert network in render
+    assert trusted_proxies(" 10.1.2.3 , 192.168.0.0/16 ") == "10.1.2.3,192.168.0.0/16"
+    for everyone in ("*", "10.0.0.0/8, *"):
+        with pytest.raises(ValueError, match="fake their address"):
+            trusted_proxies(everyone)
+
+
+def test_pin_limit_is_per_visitor_behind_render_proxies(settings):
+    """Behind Render every request comes from its load balancer. Only Render's proxies are
+    trusted, so each visitor is limited on their own address: one visitor's wrong guesses
+    cannot lock the PIN check for everyone, and a made-up X-Forwarded-For changes nothing."""
+    app = create_app(dataclasses.replace(settings, public_demo=True, demo_pin=TEST_PIN, pin_attempts_per_minute=3))
+    with served_by_uvicorn(app, trusted_proxies("render"), peer=RENDER_LB) as client:
+        for _ in range(3):
+            assert pin_status(client, "guess", VISITOR_A) == 403
+        assert pin_status(client, TEST_PIN, VISITOR_A) == 429  # A has used up the attempts
+        assert pin_status(client, TEST_PIN, VISITOR_B) == 200  # B, through the same proxies, is not affected
+
+        # Render keeps what the visitor sent and appends the real address. A cannot get round
+        # the limit by sending another address first...
+        assert pin_status(client, TEST_PIN, "192.0.2.99", VISITOR_A) == 429
+        # ...nor use up B's attempts by claiming to be B.
+        for _ in range(3):
+            assert pin_status(client, "guess", VISITOR_B, VISITOR_A) == 429
+        assert pin_status(client, TEST_PIN, VISITOR_B) == 200
+
+
+def test_forwarded_addresses_are_ignored_unless_they_come_from_a_trusted_proxy(settings):
+    """Someone reaching the server directly cannot choose their address with the header."""
+    app = create_app(dataclasses.replace(settings, public_demo=True, demo_pin=TEST_PIN, pin_attempts_per_minute=3))
+    with served_by_uvicorn(app, trusted_proxies("render"), peer="192.0.2.50") as client:
+        for n in range(3):  # a different claimed address every time
+            client.post("/api/demo-pin", headers={"X-Demo-Pin": "guess", "X-Forwarded-For": f"198.51.100.{n}"})
+        retry = client.post("/api/demo-pin", headers={"X-Demo-Pin": TEST_PIN, "X-Forwarded-For": "198.51.100.77"})
+        assert retry.status_code == 429  # the real address, 192.0.2.50, is the one limited
+
+
 def test_without_public_demo_officer_actions_need_no_pin(seeded_client):
     app_id = seeded_client.post("/api/profiles/seed-below-marks/applications",
                                 json={"scheme_id": SCHOLARSHIP}).json()["application_id"]
@@ -460,3 +525,29 @@ def test_serve_turns_on_the_cache_only_without_a_key(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-value-not-a-key")
     assert serve.use_cache_without_key() is False
     assert "EXTRACTION_USE_CACHE" not in __import__("os").environ
+
+
+def test_serve_uses_port_and_trusted_proxies_from_the_environment(monkeypatch, capsys):
+    """How Render starts it: PORT and TRUSTED_PROXIES come from the environment."""
+    serve = _serve_module()
+    runs: list[dict] = []
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: runs.append({"app": app, **kwargs}))
+    monkeypatch.setattr(config, "load_env_file", lambda *a, **k: None)
+    monkeypatch.setenv("EXTRACTION_USE_CACHE", "1")
+    monkeypatch.setenv("PORT", "10123")
+    monkeypatch.setenv("TRUSTED_PROXIES", "render")
+
+    assert serve.main(["--host", "0.0.0.0", "--no-build"]) == 0
+    assert runs[-1] == {"app": "backend.main:app", "host": "0.0.0.0", "port": 10123,
+                        "proxy_headers": True, "forwarded_allow_ips": trusted_proxies("render")}
+    assert "proxy networks (TRUSTED_PROXIES)" in capsys.readouterr().out
+
+    monkeypatch.delenv("PORT")
+    monkeypatch.delenv("TRUSTED_PROXIES")
+    assert serve.main(["--no-build"]) == 0
+    assert runs[-1]["port"] == 8000 and runs[-1]["host"] == "127.0.0.1"
+    assert runs[-1]["proxy_headers"] is True and runs[-1]["forwarded_allow_ips"] is None  # this machine only
+
+    monkeypatch.setenv("TRUSTED_PROXIES", "*")
+    assert serve.main(["--no-build"]) == 1 and len(runs) == 2  # refused: the server does not start
+    assert "fake their address" in capsys.readouterr().err

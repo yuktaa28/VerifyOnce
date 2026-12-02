@@ -22,6 +22,53 @@ PIN_HEADER = "X-Demo-Pin"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 JPEG_SIGNATURE = b"\xff\xd8\xff"
 
+# --- Client addresses behind a hosting proxy ------------------------------------------------
+#
+# Rate limits are kept per client address. Behind a proxy every request arrives from the
+# proxy, so uvicorn rewrites the client address from X-Forwarded-For, but only for requests
+# that come from a trusted proxy. It walks the header from the right, skips trusted addresses
+# and uses the first untrusted one. Visitors can put anything at the left of the header
+# (Render keeps a client-sent value and appends to it), so trusting every address ("*") would
+# let them pick their own address: they could dodge their limit or use up someone else's.
+#
+# On Render, traffic passes through Cloudflare and then Render's load balancers on a private
+# network (https://render.com/articles/how-render-handles-ddos-attacks). Trusting exactly those
+# hops makes the first untrusted entry the address Cloudflare saw: the real visitor.
+
+# Cloudflare's published edge ranges (https://www.cloudflare.com/ips-v4 and /ips-v6, 2026-12-02).
+CLOUDFLARE_NETWORKS = (
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18",
+    "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17",
+    "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+    "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32", "2405:8100::/32",
+    "2a06:98c0::/29", "2c0f:f248::/32",
+)
+# Private and loopback networks: the hosting platform's internal load balancers. Nobody on the
+# public internet reaches the app from these addresses.
+PRIVATE_NETWORKS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10",
+                    "127.0.0.0/8", "::1/128", "fc00::/7")
+PROXY_PRESETS = {"render": PRIVATE_NETWORKS + CLOUDFLARE_NETWORKS}
+
+
+def trusted_proxies(value: str | None) -> str | None:
+    """The forwarded-allow-ips value for uvicorn from TRUSTED_PROXIES.
+
+    Unset or empty: None, so uvicorn keeps its default (only this machine is trusted).
+    "render": Cloudflare's edge plus private networks. Anything else: a comma-separated list
+    of addresses or networks, used as given. "*" is refused because it lets visitors choose
+    their own address.
+    """
+    value = (value or "").strip()
+    if not value:
+        return None
+    if value.lower() in PROXY_PRESETS:
+        return ",".join(PROXY_PRESETS[value.lower()])
+    hosts = [h.strip() for h in value.split(",") if h.strip()]
+    if "*" in hosts:
+        raise ValueError("TRUSTED_PROXIES='*' would let any visitor fake their address and get "
+                         "round the per-visitor limits. Name the proxy's networks, or use 'render'.")
+    return ",".join(hosts)
+
 
 class UploadRejected(ValueError):
     """An upload the website refuses, with a message a citizen can act on."""

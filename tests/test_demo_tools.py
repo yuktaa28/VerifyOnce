@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import sys
 
 import pytest
@@ -72,6 +73,26 @@ def test_reset_script_flags_and_next_steps(settings, capsys):
     assert "applications: none" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         demo_reset.main(["--clean", "--with-applications"], settings=settings)
+
+
+def test_reset_on_every_start_of_a_fresh_container(settings, tmp_path):
+    """The free Render plan has no disk: each start is a fresh copy of the repo with no database
+    and no folder for it. demo_reset runs before the server on every start and rebuilds the demo."""
+    database = tmp_path / "fresh" / "data" / "verifyonce.db"
+    fresh = dataclasses.replace(settings, database_url=f"sqlite:///{database}")
+    assert not database.parent.exists()
+    assert demo_reset.main([], settings=fresh) == 0
+    assert database.is_file()
+
+    with TestClient(create_app(fresh)) as client:
+        assert client.get("/api/health").json()["status"] == "ok"
+        assert len(client.get("/api/officer/queue").json()) == 2
+        client.post("/api/profiles/seed-below-marks/applications", json={"scheme_id": SCHOLARSHIP})
+        assert len(client.get("/api/profiles/seed-below-marks/applications").json()) == 1
+    assert demo_reset.main([], settings=fresh) == 0  # the next start
+    with TestClient(create_app(fresh)) as client:
+        assert client.get("/api/profiles/seed-below-marks/applications").json() == []  # ready for the live moment
+        assert len(client.get("/api/officer/queue").json()) == 2
 
 
 # --- A third scheme from YAML only ------------------------------------------------------------

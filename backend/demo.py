@@ -11,7 +11,7 @@ from typing import Any
 
 from sqlalchemy import Engine, func, select
 
-from backend.db import Base, init_db, make_session_factory
+from backend.db import Base, ensure_database_folder, init_db, make_session_factory
 from backend.models import Application, AuditEvent, Decision, Document, Fact, Profile
 from backend.schemes import Scheme
 from backend.seed import SCHOLARSHIP, seed_database
@@ -28,6 +28,7 @@ def reset_demo(engine: Engine, schemes: dict[str, Scheme], *, with_applications:
     """Wipe and rebuild the demo database. Returns a summary of what is in it."""
     from backend import models  # noqa: F401  (registers the tables)
 
+    ensure_database_folder(engine)  # a fresh container has no data folder or database yet
     Base.metadata.drop_all(engine)
     init_db(engine)
     factory = make_session_factory(engine)

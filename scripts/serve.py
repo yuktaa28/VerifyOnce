@@ -1,6 +1,6 @@
 """Run the whole app with one command: serve the website and the API.
 
-    .venv\\Scripts\\python.exe scripts\\serve.py              # http://127.0.0.1:8000
+    .venv\\Scripts\\python.exe scripts\\serve.py              # http://127.0.0.1:8000 (or $PORT)
     .venv\\Scripts\\python.exe scripts\\serve.py --port 8080
     .venv\\Scripts\\python.exe scripts\\serve.py --build      # force a fresh website build (needs Node)
     .venv\\Scripts\\python.exe scripts\\serve.py --no-build   # serve whatever web\\dist holds
@@ -15,6 +15,9 @@ With no API key for the selected provider and EXTRACTION_USE_CACHE unset, this t
 EXTRACTION_USE_CACHE=1, so the synthetic demo documents are read from the committed
 model readings in data\\cache. Settings come from the environment and .env as usual;
 nothing secret is printed.
+
+Behind a hosting proxy, set TRUSTED_PROXIES (for example TRUSTED_PROXIES=render) so each
+visitor's own address is used for the rate limits. See backend\\web_safety.py.
 """
 
 from __future__ import annotations
@@ -107,10 +110,22 @@ def use_cache_without_key() -> bool:
     return True
 
 
+def default_port() -> int:
+    """The PORT environment variable (hosting platforms such as Render set it), else 8000."""
+    value = os.environ.get("PORT", "").strip()
+    return int(value) if value.isdigit() else 8000
+
+
+def proxy_note(forwarded_allow_ips: str | None) -> str:
+    if forwarded_allow_ips is None:
+        return "forwarded headers are trusted only from this machine"
+    return f"forwarded headers are trusted from {len(forwarded_allow_ips.split(','))} proxy networks (TRUSTED_PROXIES)"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--host", default="127.0.0.1", help="address to listen on (default 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=8000, help="port (default 8000)")
+    parser.add_argument("--port", type=int, default=default_port(), help="port (default: $PORT, else 8000)")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--build", action="store_true", help="always rebuild the website first (needs Node)")
     group.add_argument("--no-build", action="store_true", help="never build; serve web\\dist as it is")
@@ -151,6 +166,13 @@ def main(argv: list[str] | None = None) -> int:
     import uvicorn  # noqa: PLC0415  (imported late so --help works without the venv)
 
     from backend.config import Settings  # noqa: PLC0415
+    from backend.web_safety import trusted_proxies  # noqa: PLC0415
+
+    try:
+        forwarded_allow_ips = trusted_proxies(os.environ.get("TRUSTED_PROXIES"))
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 1
 
     settings = Settings.from_env()
     mode = "cache first" if settings.extraction_use_cache else "live"
@@ -158,8 +180,12 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Extraction: {settings.extraction_provider} / {settings.provider_model}, mode {mode}. "
           f"Provider key: {'set' if settings.provider_key_set else 'not set'}. "
           f"Public demo: {'on' if settings.public_demo else 'off'}. "
-          f"Demo PIN: {'set' if settings.demo_pin else 'not set'}.", flush=True)
-    uvicorn.run("backend.main:app", host=args.host, port=args.port)
+          f"Demo PIN: {'set' if settings.demo_pin else 'not set'}.")
+    print(f"Client addresses: {proxy_note(forwarded_allow_ips)}.", flush=True)
+    # Rate limits are per visitor address. uvicorn takes it from X-Forwarded-For only when the
+    # request comes from a trusted proxy, using the rightmost address that is not a proxy.
+    uvicorn.run("backend.main:app", host=args.host, port=args.port,
+                proxy_headers=True, forwarded_allow_ips=forwarded_allow_ips)
     return 0
 
 

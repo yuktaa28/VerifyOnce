@@ -16,6 +16,16 @@ Built with AI assistance (Claude Code). All design decisions, testing and review
 
 *Ishan Rao's income certificate spells his name "Ishan Rau", so his case waits for an officer, with both values side by side and approval blocked until they are resolved.*
 
+## Live demo
+
+**URL: TODO** (add the Render link here once it is deployed).
+
+- It runs on Render's free plan, which sleeps when nobody has used it for a while. The first load after that can take about a minute.
+- Officer actions (resolve evidence, approve, reject) need the demo PIN: **TODO**. Viewing the queue and cases does not.
+- The demo data is reset each time the service starts, so changes are not kept.
+
+It is deployed from [`render.yaml`](render.yaml): one free web service, no API key, with `DEMO_PIN` entered in the Render dashboard rather than stored in the repo.
+
 ## Run it in 5 minutes without any API key
 
 You need Git and Python 3.13. You do **not** need an API key, a `.env` file or Node.js: Gemini's readings of the 16 synthetic demo documents are committed in `data/cache/`, and the built website is committed in `web/dist/`.
@@ -224,6 +234,7 @@ Everything is in memory and free: no external service.
 
 - **Uploads:** PNG or JPG only, checked from the file's content, at most 3 MB (413), with a plain message for anything else (422). Bodies over the limit are refused before they are read.
 - **Rate limits per IP address:** 10 uploads and 30 applications per minute (`RATE_LIMIT_UPLOADS_PER_MINUTE`, `RATE_LIMIT_APPLICATIONS_PER_MINUTE`), then 429 with `Retry-After`. Wrong PIN guesses: 5 per minute.
+- **Behind a hosting proxy**, set `TRUSTED_PROXIES` (`render` on Render) so each visitor is limited on their own address. The address is then taken from `X-Forwarded-For`, but only for requests that come through those proxies, and only the entry the proxy added, so a visitor cannot pick an address. Without it, forwarded headers are ignored. `*` is refused.
 - **`PUBLIC_DEMO=1`:**
   - Extraction defaults to the cache (unless `EXTRACTION_USE_CACHE` is set).
   - Uploads are accepted only for the synthetic samples whose readings are cached, so no model runs for unknown files, unless the visitor enters the demo PIN.
@@ -326,7 +337,7 @@ Off by default (`EXPLANATIONS_ENABLED=0`), so the demo makes no extra API calls.
 
 | Command | What it does |
 |---|---|
-| `scripts\serve.py` | One command: serves the website and the API on port 8000. Rebuilds the website first only if Node is installed and `web/` changed; turns on the cache when no key is set. |
+| `scripts\serve.py` | One command: serves the website and the API on port 8000 (or `$PORT`). Rebuilds the website first only if Node is installed and `web/` changed; turns on the cache when no key is set. |
 | `scripts\demo_reset.py` | Wipes and rebuilds the demo database: five seed profiles, plus two scholarship cases awaiting an officer (`seed-name-mismatch`, `seed-low-confidence`). `--clean` leaves no applications. `seed-below-marks` is kept application-free for the live demo moment. Same result every run. |
 | `scripts\preflight.py` | PASS/FAIL: `.env` exists, key set (never printed), API `/health`, database (and schema version), demo cache complete, live or cached mode. |
 | `scripts\prime_cache.py` | Runs real extraction once per demo document and caches the result. Skips cached files, so it is safe to re-run, and lists failures to retry. Needs a key. |
@@ -391,6 +402,8 @@ Nothing needs configuring for the demo. To change a setting, use `.env` (copy it
 | `CORS_ORIGINS` | (none) | Comma-separated extra origins allowed to call the API. Empty means same origin only |
 | `RATE_LIMIT_UPLOADS_PER_MINUTE` | `10` | Per IP address |
 | `RATE_LIMIT_APPLICATIONS_PER_MINUTE` | `30` | Per IP address |
+| `TRUSTED_PROXIES` | (none: only this machine) | Proxies whose `X-Forwarded-For` is trusted for the visitor's address. `render` = Render's private network and Cloudflare's published ranges, or a comma-separated list of addresses and networks. `*` is refused |
+| `PORT` | `8000` | Port for `serve.py` when `--port` is not given (hosting platforms set it) |
 | `API_BASE_URL` | `http://127.0.0.1:8000` | Where the legacy Streamlit UI finds the API |
 
 There are no database migrations. After pulling a change to the data model, run `scripts\demo_reset.py`; preflight reports an outdated database.

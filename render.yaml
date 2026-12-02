@@ -1,0 +1,29 @@
+# Render Blueprint: one free web service for the VerifyOnce public demo.
+# Spec: https://render.com/docs/blueprint-spec
+# Python version: .python-version in the repo root ("3.13" = latest 3.13 patch),
+# see https://render.com/docs/python-version
+#
+# No secrets in this file. GEMINI_API_KEY is deliberately not set: the synthetic demo
+# documents are read from the committed model readings (EXTRACTION_USE_CACHE=1), and any
+# other upload goes to officer review without a model call.
+services:
+  - type: web
+    name: verifyonce
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # The free plan has no persistent disk, so every start rebuilds the demo data first.
+    startCommand: python scripts/demo_reset.py && python scripts/serve.py --host 0.0.0.0 --port $PORT --no-build
+    healthCheckPath: /api/health
+    envVars:
+      - key: PUBLIC_DEMO
+        value: "1"
+      - key: EXTRACTION_USE_CACHE
+        value: "1"
+      # Take each visitor's address from X-Forwarded-For only when the request comes through
+      # Render's proxies (Cloudflare's edge, then Render's private network). See backend/web_safety.py.
+      - key: TRUSTED_PROXIES
+        value: render
+      # Entered in the Render dashboard when the Blueprint is first created; never stored here.
+      - key: DEMO_PIN
+        sync: false

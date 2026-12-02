@@ -30,11 +30,16 @@ def make_session_factory(engine: Engine) -> sessionmaker[Session]:
     return sessionmaker(bind=engine, expire_on_commit=False)
 
 
-def init_db(engine: Engine) -> None:
-    """Create tables (and SQLite immutability triggers) if they do not exist yet."""
+def ensure_database_folder(engine: Engine) -> None:
+    """Create the folder of a SQLite database file if it is missing (a fresh container)."""
     database = engine.url.database
     if engine.url.get_backend_name() == "sqlite" and database and database != ":memory:":
         Path(database).parent.mkdir(parents=True, exist_ok=True)
+
+
+def init_db(engine: Engine) -> None:
+    """Create tables (and SQLite immutability triggers) if they do not exist yet."""
+    ensure_database_folder(engine)
     from backend import models  # noqa: F401  (registers the tables on Base.metadata)
 
     Base.metadata.create_all(engine)
