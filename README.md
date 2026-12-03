@@ -25,7 +25,6 @@ Built with AI assistance (Claude Code). All design decisions, testing and review
 - It runs on Render's free plan, which sleeps when nobody has used it for a while. The first load after that can take about a minute.
 - It runs on a free host with no API key: sample documents are answered from the cache, and the demo data resets whenever the host restarts.
 - Officer actions need the demo PIN: UDB29INX430MSL (this is a synthetic demo; the PIN will be rotated after judging).
-- The demo data is reset each time the service starts, so changes are not kept.
 
 It is deployed from [`render.yaml`](render.yaml): one free web service, no API key, with `DEMO_PIN` entered in the Render dashboard rather than stored in the repo.
 
