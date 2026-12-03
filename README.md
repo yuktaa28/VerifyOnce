@@ -8,6 +8,8 @@ Built with AI assistance (Claude Code). All design decisions, testing and review
 
 > **Demo video: TODO.** Add the link here before submitting.
 
+**Live demo:** https://verifyonce.onrender.com
+
 ![VerifyOnce Citizen Service Portal showing a scholarship rejection and the fee waiver offer](docs/screenshot.png)
 
 *Arjun Mehta, a fictional demo applicant, is not eligible for the scholarship on marks, and the site offers the fee waiver he qualifies for with the same documents.*
@@ -21,7 +23,8 @@ Built with AI assistance (Claude Code). All design decisions, testing and review
 **[verifyonce.onrender.com](https://verifyonce.onrender.com)**
 
 - It runs on Render's free plan, which sleeps when nobody has used it for a while. The first load after that can take about a minute.
-- Officer actions (resolve evidence, approve, reject) need the demo PIN: **TODO**. Viewing the queue and cases does not.
+- It runs on a free host with no API key: sample documents are answered from the cache, and the demo data resets whenever the host restarts.
+- Officer actions need the demo PIN: UDB29INX430MSL (this is a synthetic demo; the PIN will be rotated after judging).
 - The demo data is reset each time the service starts, so changes are not kept.
 
 It is deployed from [`render.yaml`](render.yaml): one free web service, no API key, with `DEMO_PIN` entered in the Render dashboard rather than stored in the repo.
