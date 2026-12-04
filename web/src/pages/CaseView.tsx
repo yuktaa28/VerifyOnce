@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { actorLabel, documentLabel, fieldLabel, formatTime, showValue, verdictLabel } from "../format";
 import type { Audit, CaseDetail, Fact, Mismatch } from "../types";
@@ -10,6 +10,8 @@ import { AuditTimeline, DecisionCard, FactsTable, ImageQualityTable } from "../c
 import {
   Alert,
   AppStatusBadge,
+  Badge,
+  Icon,
   Loadable,
   PageHeader,
   Panel,
@@ -49,7 +51,7 @@ export function CaseView() {
   if (!valid) {
     return (
       <>
-        <PageHeader crumbs={crumbs} title="Case not found" />
+        <PageHeader crumbs={crumbs} title="Case not found" eyebrow="Officer operations" icon="briefcase" />
         <div className="wrap py-6">
           <Alert tone="error">That is not a valid case number.</Alert>
         </div>
@@ -58,40 +60,55 @@ export function CaseView() {
   }
 
   const c = detail.data;
+  const reasons = c ? (c.awaiting_officer_decision ? c.current_evaluation.review_reasons : []) : [];
   return (
     <>
-      <PageHeader crumbs={crumbs} title={`Case #${id}`}>
+      <PageHeader
+        crumbs={crumbs}
+        title={`Case #${id}`}
+        eyebrow="Officer operations · Case file"
+        icon="briefcase"
+        actions={
+          <Link to="/console" className="btn btn-quiet btn-sm">
+            <Icon name="chevron" className="h-3.5 w-3.5 rotate-180" />
+            Back to the queue
+          </Link>
+        }
+      >
         {c ? `${c.scheme.name} · ${applicants.name(c.profile_id)}` : "Case record"}
       </PageHeader>
-      <div className="wrap space-y-6 py-6">
+      <div className="wrap space-y-6 py-6 sm:py-8">
         <Loadable loading={detail.loading && !c} error={detail.error} label="Loading the case…">
           {c ? (
             <>
-              <Panel title="Case summary" id="case-summary">
-                <SummaryList
-                  rows={[
-                    { label: "Case number", value: `#${c.application_id}` },
-                    {
-                      label: "Applicant",
-                      value: (
-                        <>
-                          {applicants.name(c.profile_id)}
-                          {c.profile_label ? <span className="block text-muted">{c.profile_label}</span> : null}
-                        </>
-                      ),
-                    },
-                    { label: "Profile ID", value: <span className="font-mono text-sm text-muted" data-profile-id-row="">{c.profile_id}</span> },
-                    { label: "Scheme", value: `${c.scheme.name} (ruleset ${c.scheme.ruleset_version})` },
-                    { label: "Status", value: <AppStatusBadge status={c.status} /> },
-                    { label: "Decision on record", value: <VerdictBadge verdict={c.decision.verdict} /> },
-                    ...(c.awaiting_officer_decision ? [{ label: "Suggested verdict", value: <VerdictBadge verdict={c.suggested_verdict} /> }] : []),
-                    { label: "Unresolved evidence", value: `${c.unresolved_flags.length} flagged fact${c.unresolved_flags.length === 1 ? "" : "s"}` },
-                    { label: "Last decided", value: `${actorLabel(c.decision.decided_by, applicants.person)} · ${formatTime(c.decision.created_at)}` },
-                  ]}
-                />
-              </Panel>
-
-              <OfficerIdentity name={officerName} onName={setOfficerName} />
+              {c.awaiting_officer_decision ? (
+                <section className="rounded-md border border-l-[5px] border-warn-edge bg-warn-bg p-4 sm:p-5" aria-labelledby="why-review">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="why-review" className="flex items-center gap-2 text-lg font-bold text-ink">
+                      <Icon name="alert" className="h-5 w-5 text-warn" />
+                      Why this case needs an officer
+                    </h2>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Badge tone="warn" icon="alert">
+                        {c.unresolved_flags.length} unresolved flag{c.unresolved_flags.length === 1 ? "" : "s"}
+                      </Badge>
+                      <VerdictBadge verdict={c.suggested_verdict} prefix="Suggested:" />
+                    </div>
+                  </div>
+                  {reasons.length ? (
+                    <ul className="mt-2 list-disc space-y-1 pl-6">
+                      {reasons.map((r, i) => (
+                        <li key={i}>{r.message}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2">The evidence has been resolved. The case still needs an officer's decision to close it.</p>
+                  )}
+                  <p className="mt-3 text-sm text-muted">
+                    Resolve each flagged field below, then record a decision in the Decide panel. Approve stays blocked while any blocker remains.
+                  </p>
+                </section>
+              ) : null}
 
               {notice ? (
                 <Alert tone="success" role="status">
@@ -99,19 +116,64 @@ export function CaseView() {
                 </Alert>
               ) : null}
 
-              <div className="grid gap-6 lg:grid-cols-3">
-                <div className="min-w-0 space-y-6 lg:col-span-2">
-                  <Panel title="Conflicts between documents" id="conflicts">
+              <div className="grid gap-6 lg:grid-cols-[1fr_22rem] xl:grid-cols-[1fr_24rem]">
+                <div className="min-w-0 space-y-6">
+                  <Panel title="Case summary" id="case-summary" icon="person">
+                    <SummaryList
+                      rows={[
+                        { label: "Case number", value: <span className="font-semibold tabular-nums">#{c.application_id}</span> },
+                        {
+                          label: "Applicant",
+                          value: (
+                            <>
+                              <span className="font-semibold">{applicants.name(c.profile_id)}</span>
+                              {c.profile_label ? <span className="block text-muted">{c.profile_label}</span> : null}
+                            </>
+                          ),
+                        },
+                        { label: "Profile ID", value: <span className="font-mono text-sm break-all text-muted" data-profile-id-row="">{c.profile_id}</span> },
+                        { label: "Scheme", value: `${c.scheme.name} (ruleset ${c.scheme.ruleset_version})` },
+                        { label: "Status", value: <AppStatusBadge status={c.status} /> },
+                        { label: "Decision on record", value: <VerdictBadge verdict={c.decision.verdict} /> },
+                        ...(c.awaiting_officer_decision ? [{ label: "Suggested verdict", value: <VerdictBadge verdict={c.suggested_verdict} /> }] : []),
+                        {
+                          label: "Unresolved evidence",
+                          value: c.unresolved_flags.length ? (
+                            <Badge tone="warn" icon="alert">{`${c.unresolved_flags.length} flagged fact${c.unresolved_flags.length === 1 ? "" : "s"}`}</Badge>
+                          ) : (
+                            "None"
+                          ),
+                        },
+                        { label: "Last decided", value: `${actorLabel(c.decision.decided_by, applicants.person)} · ${formatTime(c.decision.created_at)}` },
+                      ]}
+                    />
+                  </Panel>
+
+                  <Panel title="Conflicts between documents" id="conflicts" icon="scale" description="The same field, as read from each document. Differences are highlighted.">
                     <Conflicts mismatches={c.current_evaluation.mismatches} />
                   </Panel>
 
-                  <Panel title="Image quality" id="quality">
-                    <ImageQualityTable documents={c.documents} />
-                  </Panel>
-
-                  <Panel title="Evidence to resolve" id="evidence" aside={<span className="text-muted">{c.unresolved_flags.length} unresolved</span>}>
+                  <Panel
+                    title="Evidence to resolve"
+                    id="evidence"
+                    icon="alert"
+                    aside={
+                      c.unresolved_flags.length ? (
+                        <Badge tone="warn" icon="alert">
+                          {c.unresolved_flags.length} unresolved
+                        </Badge>
+                      ) : (
+                        <Badge tone="ok" icon="check">
+                          0 unresolved
+                        </Badge>
+                      )
+                    }
+                  >
                     {c.unresolved_flags.length === 0 ? (
-                      <p className="text-muted">No flagged evidence is left on this case.</p>
+                      <p className="flex items-center gap-2 text-muted">
+                        <Icon name="check" className="h-4 w-4 text-ok" />
+                        No flagged evidence is left on this case.
+                      </p>
                     ) : (
                       <div className="space-y-5">
                         {c.unresolved_flags.map((f) => (
@@ -120,28 +182,33 @@ export function CaseView() {
                       </div>
                     )}
                   </Panel>
+
+                  <Panel title="Image quality" id="quality" icon="image">
+                    <ImageQualityTable documents={c.documents} />
+                  </Panel>
+
+                  <Panel title="Current decision and rules" id="rules" icon="docCheck">
+                    <DecisionCard decision={c.decision} officer />
+                  </Panel>
+
+                  <Panel title="Audit history" id="audit" icon="clock" description="Every step on this case, oldest first. Nothing is deleted; a new decision supersedes the last.">
+                    <Loadable loading={audit.loading && !audit.data} error={audit.error} label="Loading the audit history…">
+                      <AuditTimeline events={audit.data?.events ?? []} />
+                    </Loadable>
+                  </Panel>
+
+                  <Panel title="All facts on file" id="facts" icon="list">
+                    <FactsTable facts={c.documents.flatMap((d) => d.facts)} showDocument caption="Every fact on this profile" />
+                  </Panel>
                 </div>
 
-                <div className="min-w-0">
-                  <Panel title="Decide" id="decide">
+                <div className="min-w-0 space-y-6">
+                  <OfficerIdentity name={officerName} onName={setOfficerName} stacked />
+                  <Panel title="Decide" id="decide" icon="scale" className="border-t-4 border-t-accent">
                     <DecideForm detail={c} officer={officerName} onDone={(msg) => refresh(msg)} />
                   </Panel>
                 </div>
               </div>
-
-              <Panel title="Audit history" id="audit">
-                <Loadable loading={audit.loading && !audit.data} error={audit.error} label="Loading the audit history…">
-                  <AuditTimeline events={audit.data?.events ?? []} />
-                </Loadable>
-              </Panel>
-
-              <Panel title="Current decision and rules" id="rules">
-                <DecisionCard decision={c.decision} officer />
-              </Panel>
-
-              <Panel title="All facts on file" id="facts">
-                <FactsTable facts={c.documents.flatMap((d) => d.facts)} showDocument caption="Every fact on this profile" />
-              </Panel>
             </>
           ) : null}
         </Loadable>
@@ -150,36 +217,73 @@ export function CaseView() {
   );
 }
 
-function Conflicts({ mismatches }: { mismatches: Mismatch[] }) {
-  if (!mismatches.length) return <p className="text-muted">The documents agree with each other.</p>;
+/** Highlight where `value` differs from `base`: the part between their common start and end. */
+function DiffValue({ value, base }: { value: string; base: string | null }) {
+  if (base === null || base === value) return <>{value}</>;
+  let start = 0;
+  while (start < value.length && start < base.length && value[start] === base[start]) start++;
+  let end = 0;
+  while (end < value.length - start && end < base.length - start && value[value.length - 1 - end] === base[base.length - 1 - end]) end++;
+  const middle = value.slice(start, value.length - end);
+  if (!middle) return <>{value}</>;
   return (
-    <div className="space-y-5">
-      {mismatches.map((m) => (
-        <div key={m.field}>
-          <h3 className="text-lg font-bold">{fieldLabel(m.field)}</h3>
-          <p className="text-muted">{m.message}</p>
-          <div className={cx("mt-3 grid gap-3", m.groups.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
-            {m.groups.map((g, i) => (
-              <div key={i} className="border border-l-[6px] border-warn-edge bg-warn-bg p-4">
-                <p className="text-sm font-semibold text-muted">Value {i + 1}</p>
-                <p className="text-lg font-bold break-words">{showValue(m.field, g.value)}</p>
-                <ul className="mt-2 space-y-1">
-                  {g.observations.map((o) => (
-                    <li key={o.fact_id}>
-                      {documentLabel(o.document_type)} <span className="text-muted">· confidence {o.confidence.toFixed(2)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+    <>
+      {value.slice(0, start)}
+      <mark className="rounded-[2px] bg-warn-edge/35 px-0.5 text-ink underline decoration-warn-edge decoration-2 underline-offset-2">{middle}</mark>
+      <span className="sr-only"> (differs)</span>
+      {value.slice(value.length - end)}
+    </>
+  );
+}
+
+function Conflicts({ mismatches }: { mismatches: Mismatch[] }) {
+  if (!mismatches.length)
+    return (
+      <p className="flex items-center gap-2 text-muted">
+        <Icon name="check" className="h-4 w-4 text-ok" />
+        The documents agree with each other.
+      </p>
+    );
+  return (
+    <div className="space-y-6">
+      {mismatches.map((m) => {
+        const base = m.groups.length ? showValue(m.field, m.groups[0].value) : null;
+        return (
+          <div key={m.field}>
+            <h3 className="text-lg font-bold">{fieldLabel(m.field)}</h3>
+            <p className="text-muted">{m.message}</p>
+            <div className={cx("mt-3 grid gap-3", m.groups.length > 2 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+              {m.groups.map((g, i) => {
+                const shown = showValue(m.field, g.value);
+                return (
+                  <div key={i} className="rounded-md border border-warn-edge bg-surface">
+                    <p className="border-b border-warn-edge bg-warn-bg px-4 py-2 text-sm font-semibold text-ink">
+                      Value {i + 1} · {g.observations.map((o) => documentLabel(o.document_type)).join(", ")}
+                    </p>
+                    <p className="px-4 pt-3 font-mono text-xl font-bold break-words text-ink">{i === 0 ? shown : <DiffValue value={shown} base={base} />}</p>
+                    <ul className="space-y-1 px-4 pt-2 pb-3 text-sm">
+                      {g.observations.map((o) => (
+                        <li key={o.fact_id} className="flex items-start gap-1.5">
+                          <Icon name="doc" className="mt-1 h-3.5 w-3.5 text-muted" />
+                          <span>
+                            {documentLabel(o.document_type)} <span className="text-muted">· confidence {o.confidence.toFixed(2)}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
 
 function ReasonField({ id, value, onChange, error }: { id: string; value: string; onChange: (v: string) => void; error?: string | null }) {
+  const length = value.trim().length;
   return (
     <div>
       <label htmlFor={id} className="field-label">
@@ -188,14 +292,15 @@ function ReasonField({ id, value, onChange, error }: { id: string; value: string
       </label>
       <textarea
         id={id}
-        className="input min-h-[5rem]"
+        className="input min-h-[5.5rem]"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={`${id}-hint`}
       />
-      <span id={`${id}-hint`} className={cx("hint", error && "font-semibold text-bad")}>
-        {error ?? `At least ${MIN_REASON} characters. It is recorded in the audit history.`}
+      <span id={`${id}-hint`} className={cx("hint flex flex-wrap justify-between gap-x-3", error && "font-semibold text-bad")}>
+        <span>{error ?? `At least ${MIN_REASON} characters. It is recorded in the audit history.`}</span>
+        {!error ? <span className={cx("tabular-nums", length >= MIN_REASON ? "text-ok" : "text-muted")}>{length} characters</span> : null}
       </span>
     </div>
   );
@@ -208,17 +313,7 @@ function checkInputs(officer: string, reason: string): string | null {
 }
 
 function ChoiceLabel({ checked, disabled, children }: { checked: boolean; disabled?: boolean; children: ReactNode }) {
-  return (
-    <label
-      className={cx(
-        "flex min-h-[44px] items-center gap-2 border px-3 py-2 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus",
-        disabled ? "cursor-not-allowed border-line bg-band text-muted" : "cursor-pointer border-edge",
-        checked && !disabled && "border-accent bg-accent-soft",
-      )}
-    >
-      {children}
-    </label>
-  );
+  return <label className={cx("choice items-start", disabled ? "choice-off" : checked && "choice-on")}>{children}</label>;
 }
 
 function ResolveFlag({ caseId, fact, officer, onDone }: { caseId: number; fact: Fact; officer: string; onDone: (msg: string) => void }) {
@@ -246,27 +341,32 @@ function ResolveFlag({ caseId, fact, officer, onDone }: { caseId: number; fact: 
   };
 
   return (
-    <form onSubmit={submit} className="border border-line p-4" noValidate aria-label={`Resolve ${title}`}>
+    <form onSubmit={submit} className="rounded-md border border-line border-l-[5px] border-l-warn-edge p-4" noValidate aria-label={`Resolve ${title}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-bold">{title}</h3>
         <SourceBadge fact={fact} />
       </div>
-      <p className="mt-1">
-        Value <strong>{showValue(fact.field, fact.value)}</strong> <span className="text-muted">· confidence {fact.confidence.toFixed(2)}</span>
-      </p>
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="text-sm font-semibold text-muted">Value read</span>
+        <strong className="font-mono text-lg break-words">{showValue(fact.field, fact.value)}</strong>
+        <span className="text-sm text-muted">confidence {fact.confidence.toFixed(2)}</span>
+      </div>
       {fact.flag_reasons.length ? (
-        <ul className="mt-2 list-disc pl-6 text-warn">
-          {fact.flag_reasons.map((r, i) => (
-            <li key={i}>{r}</li>
-          ))}
-        </ul>
+        <div className="mt-3 rounded-[4px] bg-warn-bg px-3 py-2">
+          <p className="text-sm font-semibold text-ink">Why it was flagged</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-ink">
+            {fact.flag_reasons.map((r, i) => (
+              <li key={i}>{r}</li>
+            ))}
+          </ul>
+        </div>
       ) : null}
-      <fieldset className="mt-3">
+      <fieldset className="mt-4">
         <legend className="field-label">
           Resolution
           <Req />
         </legend>
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <div className="grid gap-2 sm:grid-cols-2">
           {(
             [
               ["confirm", "Confirm: the value is right"],
@@ -274,16 +374,24 @@ function ResolveFlag({ caseId, fact, officer, onDone }: { caseId: number; fact: 
             ] as const
           ).map(([value, label]) => (
             <ChoiceLabel key={value} checked={resolution === value}>
-              <input type="radio" name={`res-${fact.fact_id}`} value={value} checked={resolution === value} onChange={() => setResolution(value)} className="h-4 w-4 accent-[var(--color-accent)]" />
+              <input
+                type="radio"
+                name={`res-${fact.fact_id}`}
+                value={value}
+                checked={resolution === value}
+                onChange={() => setResolution(value)}
+                className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+              />
               {label}
             </ChoiceLabel>
           ))}
         </div>
       </fieldset>
-      <div className="mt-3">
+      <div className="mt-4">
         <ReasonField id={reasonId} value={reason} onChange={setReason} error={problem} />
       </div>
-      <button type="submit" className="btn btn-primary mt-3" disabled={busy}>
+      <button type="submit" className="btn btn-primary mt-4" disabled={busy}>
+        <Icon name="check" />
         {busy ? "Recording…" : "Record resolution"}
       </button>
     </form>
@@ -326,10 +434,11 @@ function DecideForm({ detail, officer, onDone }: { detail: CaseDetail; officer: 
   };
 
   const options = [
-    { value: "approve" as const, label: "Approve", disabled: !detail.can_approve },
-    { value: "reject" as const, label: "Reject", disabled: false },
-    { value: "override" as const, label: "Override the rules", disabled: false },
+    { value: "approve" as const, label: "Approve", note: "Grant the application.", disabled: !detail.can_approve },
+    { value: "reject" as const, label: "Reject", note: "Refuse the application.", disabled: false },
+    { value: "override" as const, label: "Override the rules", note: "Record a verdict the rules did not reach.", disabled: false },
   ];
+  const outcome = action === "override" ? verdictLabel(overrideTo) : action === "approve" ? "Approved" : "Not eligible";
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate aria-label="Record an officer decision">
@@ -359,10 +468,20 @@ function DecideForm({ detail, officer, onDone }: { detail: CaseDetail; officer: 
                 checked={action === o.value}
                 disabled={o.disabled}
                 onChange={() => setAction(o.value)}
-                className="h-4 w-4 accent-[var(--color-accent)]"
+                className="mt-1 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
               />
-              {o.label}
-              {o.disabled ? <span className="text-sm">(blocked)</span> : null}
+              <span className="min-w-0">
+                <span className="flex flex-wrap items-center gap-1.5 font-semibold">
+                  {o.label}
+                  {o.disabled ? (
+                    <span className="inline-flex items-center gap-1 text-sm font-normal">
+                      <Icon name="lock" className="h-3.5 w-3.5" />
+                      (blocked)
+                    </span>
+                  ) : null}
+                </span>
+                <span className="block text-sm text-muted">{o.note}</span>
+              </span>
             </ChoiceLabel>
           ))}
         </div>
@@ -380,7 +499,15 @@ function DecideForm({ detail, officer, onDone }: { detail: CaseDetail; officer: 
         </div>
       ) : null}
       <ReasonField id={reasonId} value={reason} onChange={setReason} error={problem} />
+      <div className="rounded-md border border-line bg-canvas p-3 text-sm" aria-live="polite">
+        <p className="font-semibold text-ink">Before you record</p>
+        <p className="mt-0.5 text-muted">
+          Verdict: <strong className="text-ink">{outcome}</strong> · Officer: <strong className="text-ink">{officer.trim() || "not entered"}</strong>
+        </p>
+        <p className="mt-0.5 text-muted">The decision goes into the audit history and cannot be edited. A later decision supersedes it.</p>
+      </div>
       <button type="submit" className="btn btn-primary w-full" disabled={busy}>
+        <Icon name="scale" />
         {busy ? "Recording…" : "Record decision"}
       </button>
     </form>

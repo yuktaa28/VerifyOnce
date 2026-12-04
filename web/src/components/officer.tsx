@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import { api, demoPin } from "../api";
 import { EnglishOnly, useI18n } from "../i18n";
 import { useSystem } from "./status";
-import { Alert, Req, errorText } from "./ui";
+import { Alert, Icon, IconTile, Req, cx, errorText } from "./ui";
 
 const NAME_KEY = "verifyonce.officerName";
 
@@ -41,7 +41,7 @@ export function useOfficerName(): [string, (name: string) => void] {
 }
 
 /** Officer name (and, on the public demo, the demo PIN) used for every officer action. */
-export function OfficerIdentity({ name, onName }: { name: string; onName: (v: string) => void }) {
+export function OfficerIdentity({ name, onName, stacked = false }: { name: string; onName: (v: string) => void; stacked?: boolean }) {
   const { status } = useSystem();
   const [pin, setPin] = useState(demoPin.get());
   const [pinState, setPinState] = useState<{ tone: "success" | "error"; text: string } | null>(null);
@@ -59,12 +59,26 @@ export function OfficerIdentity({ name, onName }: { name: string; onName: (v: st
 
   return (
     <section className="panel" aria-labelledby="officer-identity">
-      <div className="panel-head">
-        <h2 id="officer-identity" className="text-lg font-bold">
-          Officer details
-        </h2>
+      <div className="panel-head flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <IconTile name="person" size="sm" />
+          <h2 id="officer-identity" className="text-lg font-bold text-heading">
+            Officer details
+          </h2>
+        </div>
+        {name.trim() ? (
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ok">
+            <Icon name="check" className="h-3.5 w-3.5" />
+            Acting as {name.trim()}
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-warn">
+            <Icon name="alert" className="h-3.5 w-3.5" />
+            Name needed to act
+          </span>
+        )}
       </div>
-      <div className="panel-body grid gap-5 sm:grid-cols-2">
+      <div className={cx("panel-body grid gap-5", !stacked && "sm:grid-cols-2")}>
         <div>
           <label htmlFor={ids.name} className="field-label">
             Officer name

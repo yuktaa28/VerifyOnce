@@ -1,50 +1,66 @@
 @import "tailwindcss";
 
-/* Government-portal style: navy header, white content, light grey bands, one restrained
-   accent (USWDS-like blue), square-ish corners, 1px borders, no shadows or gradients.
-   Every colour is a token so the high-contrast mode can swap the whole palette. */
+/* VerifyOnce design system: an institutional service portal.
+   Deep navy identity, white content on warm neutral bands, a restrained teal for
+   "verified / reusable", saffron only as a thin decorative accent (never for text),
+   4-6px corners, hairline borders and very light shadows. Every colour is a token, so
+   high-contrast mode swaps the whole palette at once. */
 @theme {
-  --color-navy: #1b3a6b;
-  --color-navy-deep: #10264a;
+  --color-navy: #0f2c55;
+  --color-navy-deep: #0a1f3e;
+  --color-navy-soft: #e9eef6;
+  --color-heading: #0f2c55;
   --color-on-navy: #ffffff;
-  --color-on-navy-muted: #d5e0ef;
+  --color-on-navy-muted: #c3d0e3;
   --color-surface: #ffffff;
-  --color-band: #f3f5f8;
-  --color-ink: #1b1b1b;
-  --color-muted: #4a5361;
-  --color-line: #c6ced9;
-  --color-edge: #69737f;
-  --color-accent: #005ea2;
-  --color-accent-strong: #1a4480;
-  --color-accent-soft: #e7f2fa;
+  --color-canvas: #f7f6f2;
+  --color-band: #f2f1ec;
+  --color-ink: #18202c;
+  --color-muted: #4b5462;
+  --color-line: #dadde3;
+  --color-edge: #6e7682;
+  --color-accent: #1b4b8a;
+  --color-accent-strong: #123764;
+  --color-accent-soft: #eaf0f8;
   --color-on-accent: #ffffff;
-  --color-focus: #1a4480;
-  --color-notice-bg: #fff3c4;
+  --color-teal: #0b6b62;
+  --color-teal-soft: #e6f2ef;
+  --color-teal-edge: #5c9f95;
+  --color-saffron: #e2861f;
+  --color-saffron-soft: #fdf2e2;
+  --color-focus: #0b5cad;
+  --color-focus-on-dark: #ffcf4a;
+  --color-notice-bg: #fff4d4;
   --color-notice-ink: #3b2a00;
-  --color-notice-edge: #b88a00;
-  --color-ok: #14612f;
-  --color-ok-bg: #ecf6ef;
-  --color-ok-edge: #3c8c57;
-  --color-bad: #9b1c1c;
-  --color-bad-bg: #fbecec;
-  --color-bad-edge: #c53b3b;
-  --color-warn: #5f4100;
-  --color-warn-bg: #fff6dc;
-  --color-warn-edge: #b88a00;
-  --color-info: #0b4778;
-  --color-info-bg: #e7f2fa;
-  --color-info-edge: #2378c3;
+  --color-notice-edge: #d6a12a;
+  --color-ok: #146c2e;
+  --color-ok-bg: #edf7ef;
+  --color-ok-edge: #4a9a5f;
+  --color-bad: #a1261b;
+  --color-bad-bg: #fcefed;
+  --color-bad-edge: #cf5a4e;
+  --color-warn: #774b00;
+  --color-warn-bg: #fff5df;
+  --color-warn-edge: #d39b2a;
+  --color-info: #124e86;
+  --color-info-bg: #ebf3fb;
+  --color-info-edge: #4a86c5;
   --font-sans: "Source Sans 3", "Noto Sans Devanagari", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 1px 3px rgb(16 24 40 / 0.04);
+  --shadow-raised: 0 2px 4px rgb(16 24 40 / 0.06), 0 6px 16px rgb(16 24 40 / 0.06);
 }
 
 /* High contrast: white and yellow on black. Set by the toggle in the utility bar. */
 html[data-contrast="high"] {
   --color-navy: #000000;
   --color-navy-deep: #000000;
+  --color-navy-soft: #000000;
+  --color-heading: #ffffff;
   --color-on-navy: #ffffff;
   --color-on-navy-muted: #ffffff;
   --color-surface: #000000;
+  --color-canvas: #000000;
   --color-band: #000000;
   --color-ink: #ffffff;
   --color-muted: #ffffff;
@@ -54,7 +70,13 @@ html[data-contrast="high"] {
   --color-accent-strong: #ffff00;
   --color-accent-soft: #000000;
   --color-on-accent: #000000;
+  --color-teal: #7dfff0;
+  --color-teal-soft: #000000;
+  --color-teal-edge: #7dfff0;
+  --color-saffron: #ffff00;
+  --color-saffron-soft: #000000;
   --color-focus: #00ffff;
+  --color-focus-on-dark: #00ffff;
   --color-notice-bg: #000000;
   --color-notice-ink: #ffff00;
   --color-notice-edge: #ffff00;
@@ -70,12 +92,14 @@ html[data-contrast="high"] {
   --color-info: #8fd0ff;
   --color-info-bg: #000000;
   --color-info-edge: #8fd0ff;
+  --shadow-card: none;
+  --shadow-raised: none;
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-padding-top: 3.5rem;
+    scroll-padding-top: 4rem;
   }
   body {
     background: var(--color-surface);
@@ -83,26 +107,44 @@ html[data-contrast="high"] {
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
   /* Devanagari needs more room above and below the line for its vowel signs. */
   html[lang="hi"] body,
   html[lang="mr"] body {
-    line-height: 1.7;
+    line-height: 1.72;
+  }
+  html[lang="hi"] :is(h1, h2, h3, h4),
+  html[lang="mr"] :is(h1, h2, h3, h4) {
+    line-height: 1.4;
   }
   :focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;
   }
+  /* Dark bars (utility bar, header, footer) use a light focus ring. */
+  .on-dark :focus-visible {
+    outline-color: var(--color-focus-on-dark);
+  }
   h1,
   h2,
-  h3 {
+  h3,
+  h4 {
     line-height: 1.25;
     font-weight: 700;
     color: var(--color-ink);
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dd {
+    overflow-wrap: break-word;
   }
   a {
     color: var(--color-accent);
     text-decoration: underline;
+    text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }
   a:hover {
@@ -112,96 +154,242 @@ html[data-contrast="high"] {
   html[data-contrast="high"] a {
     text-decoration-thickness: 2px;
   }
+  html[data-contrast="high"] .panel,
+  html[data-contrast="high"] .card {
+    border-color: var(--color-line);
+  }
+  ::selection {
+    background: var(--color-accent-soft);
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
       transition: none !important;
       animation: none !important;
+      scroll-behavior: auto !important;
     }
   }
 }
 
 @layer components {
   .wrap {
-    @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+    @apply mx-auto w-full max-w-[76rem] px-4 sm:px-6 lg:px-8;
   }
+
+  /* --- Buttons ------------------------------------------------------------------- */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-[3px] border px-4 py-2 text-base font-semibold no-underline
-      disabled:cursor-not-allowed disabled:opacity-55;
+    @apply inline-flex items-center justify-center gap-2 rounded-[4px] border px-4 py-2 text-base leading-tight font-semibold no-underline
+      transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55;
     min-height: 44px;
+  }
+  .btn:hover {
+    text-decoration: none;
   }
   .btn-primary {
     @apply border-accent bg-accent text-on-accent hover:border-accent-strong hover:bg-accent-strong hover:text-on-accent;
+    box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18);
   }
   .btn-secondary {
     @apply border-accent bg-surface text-accent hover:bg-accent-soft hover:text-accent-strong;
   }
   .btn-quiet {
-    @apply border-edge bg-surface text-ink hover:bg-band hover:text-ink;
+    @apply border-line bg-surface text-ink hover:border-edge hover:bg-band hover:text-ink;
+  }
+  .btn-teal {
+    @apply border-teal bg-teal text-on-accent hover:brightness-95 hover:text-on-accent;
+    box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18);
+  }
+  .btn-on-dark {
+    @apply border-on-navy-muted bg-transparent text-on-navy hover:bg-on-navy hover:text-navy-deep;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-sm;
+    min-height: 36px;
+  }
+  .btn-block {
+    @apply w-full;
+  }
+  html[data-contrast="high"] .btn-primary,
+  html[data-contrast="high"] .btn-teal {
+    box-shadow: none;
+  }
+
+  /* A link styled as an arrowed action ("Open service →"). */
+  .link-action {
+    @apply inline-flex items-center gap-1.5 font-semibold no-underline;
+  }
+  .link-action:hover {
+    @apply underline;
+  }
+
+  /* --- Surfaces -------------------------------------------------------------------- */
+  .card {
+    @apply rounded-md border border-line bg-surface;
+    box-shadow: var(--shadow-card);
   }
   .panel {
-    @apply rounded-[3px] border border-line bg-surface;
+    @apply rounded-md border border-line bg-surface;
+    box-shadow: var(--shadow-card);
   }
   .panel-head {
-    @apply border-b border-line bg-band px-4 py-3 sm:px-5;
+    @apply rounded-t-md border-b border-line bg-surface px-4 py-3.5 sm:px-6;
   }
   .panel-body {
-    @apply px-4 py-4 sm:px-5;
+    @apply px-4 py-5 sm:px-6;
   }
+  .band {
+    @apply border-y border-line bg-canvas;
+  }
+  .eyebrow {
+    @apply text-xs font-bold tracking-[0.08em] text-teal uppercase;
+  }
+  html[lang="hi"] .eyebrow,
+  html[lang="mr"] .eyebrow {
+    @apply text-sm tracking-normal normal-case;
+  }
+  .section-title {
+    @apply text-2xl font-bold text-ink sm:text-[1.65rem];
+  }
+  .muted-box {
+    @apply rounded-md border border-line bg-canvas px-4 py-3;
+  }
+
+  /* --- Forms ----------------------------------------------------------------------- */
   .field-label {
-    @apply mb-1 block font-semibold text-ink;
+    @apply mb-1.5 block font-semibold text-ink;
   }
   .hint {
-    @apply mt-1 block text-sm text-muted;
+    @apply mt-1.5 block text-sm text-muted;
   }
   .req {
     @apply font-bold text-bad;
   }
   .input {
-    @apply w-full rounded-[3px] border border-edge bg-surface px-3 py-2 text-base text-ink placeholder:text-muted;
+    @apply w-full rounded-[4px] border border-edge bg-surface px-3 py-2 text-base text-ink placeholder:text-muted;
     min-height: 44px;
   }
-  .tag {
-    @apply inline-flex items-center gap-1.5 rounded-[3px] border px-2 py-0.5 text-sm font-semibold whitespace-nowrap;
+  .input:hover {
+    border-color: var(--color-ink);
   }
+  .input[aria-invalid="true"] {
+    @apply border-2 border-bad-edge;
+  }
+  select.input {
+    @apply pr-8;
+  }
+  .choice {
+    @apply flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-[4px] border border-edge bg-surface px-3 py-2 text-ink
+      focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus hover:bg-band;
+  }
+  .choice-on {
+    @apply border-2 border-accent bg-accent-soft hover:bg-accent-soft;
+  }
+  .choice-off {
+    @apply cursor-not-allowed border-line bg-band text-muted hover:bg-band;
+  }
+
+  /* --- Badges ---------------------------------------------------------------------- */
+  .tag {
+    @apply inline-flex max-w-full items-center gap-1.5 rounded-[4px] border px-2 py-0.5 text-sm leading-snug font-semibold;
+  }
+  .chip {
+    @apply inline-flex min-h-[40px] items-center gap-2 rounded-[4px] border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:border-edge hover:bg-band;
+  }
+  .chip[aria-pressed="true"] {
+    @apply border-accent bg-accent text-on-accent hover:bg-accent-strong;
+  }
+  .count {
+    @apply inline-flex min-w-[1.6rem] items-center justify-center rounded-[3px] bg-band px-1.5 text-xs font-bold text-ink tabular-nums;
+  }
+  .chip[aria-pressed="true"] .count {
+    @apply bg-surface text-accent;
+  }
+
+  /* --- Tables ---------------------------------------------------------------------- */
   .table-wrap {
-    @apply relative max-h-[70vh] overflow-auto border border-line;
+    @apply relative max-h-[70vh] overflow-auto rounded-md border border-line bg-surface;
   }
   .data-table {
     @apply w-full border-collapse text-left;
   }
   .data-table thead th {
-    @apply sticky top-0 z-[1] border-b-2 border-ink bg-band px-3 py-2 font-semibold whitespace-nowrap text-ink;
+    @apply sticky top-0 z-[1] border-b border-edge bg-band px-3 py-2.5 text-sm font-semibold whitespace-nowrap text-ink;
   }
   .data-table tbody th,
   .data-table td {
-    @apply border-b border-line px-3 py-2 align-top;
+    @apply border-b border-line px-3 py-3 align-top;
   }
   .data-table tbody th {
     @apply font-semibold text-ink;
   }
-  .data-table tbody tr:nth-child(even) > * {
-    @apply bg-band;
+  .data-table tbody tr:hover > * {
+    background-color: color-mix(in srgb, var(--color-accent-soft) 55%, transparent);
+  }
+  html[data-contrast="high"] .data-table tbody tr:hover > * {
+    background-color: transparent;
+  }
+  /* Tables scroll inside .table-wrap, so badges there stay on one line. */
+  .data-table .tag {
+    @apply whitespace-nowrap;
+  }
+  .data-table .source-badge {
+    @apply max-w-none overflow-visible;
   }
   .data-table tbody tr:last-child > * {
     @apply border-b-0;
   }
+  .data-table tr.row-attention > :first-child {
+    box-shadow: inset 4px 0 0 var(--color-warn-edge);
+  }
+
+  /* --- Long-form pages ------------------------------------------------------------- */
+  .prose-page {
+    @apply max-w-3xl;
+  }
   .prose-page h2 {
-    @apply mt-8 mb-2 border-b border-line pb-1 text-xl font-bold;
+    @apply mt-10 mb-3 border-b border-line pb-2 text-xl font-bold first:mt-0 sm:text-[1.4rem];
   }
   .prose-page h3 {
-    @apply mt-5 mb-1 text-lg font-bold;
+    @apply mt-6 mb-1.5 text-lg font-bold;
   }
   .prose-page p,
   .prose-page ul,
   .prose-page ol {
-    @apply mb-3 max-w-3xl;
+    @apply mb-4;
   }
   .prose-page ul {
-    @apply list-disc pl-6;
+    @apply list-disc space-y-1.5 pl-6;
   }
   .prose-page ol {
-    @apply list-decimal pl-6;
+    @apply list-decimal space-y-1.5 pl-6;
+  }
+  .prose-page li::marker {
+    color: var(--color-muted);
+  }
+}
+
+/* Indeterminate progress bar while a document is read (no fake percentages). */
+@keyframes progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@layer utilities {
+  /* Visible only when focused: for the skip link. */
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
   }
 }

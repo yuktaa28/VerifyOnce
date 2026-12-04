@@ -13,7 +13,7 @@ How to read it:
 - Kept in English on purpose: the officer console, case histories, rule IDs, profile IDs, the `live`, `cache` and
   `seed fixture` badges, and model names.
 
-531 strings in each language.
+640 strings in each language.
 
 ## Page frame: notice, header, utility bar
 
@@ -34,6 +34,9 @@ How to read it:
 | `chrome.tagline` | Verify once. Reuse your verified documents for every scheme. | एक बार सत्यापन। अपने सत्यापित दस्तावेज़ हर योजना में दोबारा उपयोग करें। | एकदाच पडताळणी. पडताळलेली कागदपत्रे प्रत्येक योजनेसाठी पुन्हा वापरा. |
 | `chrome.demoEnvironment` | Demo environment | डेमो परिवेश | डेमो वातावरण |
 | `chrome.seal` | Seal of the Department of Citizen Services (Demo): a shield with a check mark | नागरिक सेवा विभाग (डेमो) की मुहर: सही के निशान वाली ढाल | नागरी सेवा विभागाची (डेमो) मुद्रा: बरोबरच्या खुणेसह ढाल |
+| `chrome.utilityNote` | A demonstration portal with synthetic data. Not a real government website. | सिंथेटिक डेटा वाला एक प्रदर्शन पोर्टल। यह कोई वास्तविक सरकारी वेबसाइट नहीं है। | सिंथेटिक डेटा असलेले एक प्रात्यक्षिक पोर्टल. ही खरी सरकारी वेबसाइट नाही. |
+| `chrome.noticeMore` | Why this matters | यह क्यों ज़रूरी है | हे का महत्त्वाचे आहे |
+| `chrome.demoSub` | Fictional department · synthetic data only | काल्पनिक विभाग · केवल सिंथेटिक डेटा | काल्पनिक विभाग · फक्त सिंथेटिक डेटा |
 
 ## Main navigation
 
@@ -47,29 +50,33 @@ How to read it:
 | `nav.help` | Help | सहायता | मदत |
 | `nav.menu` | Menu | मेन्यू | मेनू |
 | `nav.closeMenu` | Close menu | मेन्यू बंद करें | मेनू बंद करा |
+| `nav.forOfficers` | For officers | अधिकारियों के लिए | अधिकाऱ्यांसाठी |
 
 ## Footer
 
 | Key | English | Hindi | Marathi |
 |---|---|---|---|
-| `footer.about` | About this portal | इस पोर्टल के बारे में | या पोर्टलविषयी |
-| `footer.services` | Services | सेवाएँ | सेवा |
-| `footer.help` | Help | सहायता | मदत |
-| `footer.policies` | Policies | नीतियाँ | धोरणे |
+| `footer.about` | About VerifyOnce | VerifyOnce के बारे में | VerifyOnce विषयी |
+| `footer.services` | Citizen services | नागरिक सेवाएँ | नागरी सेवा |
+| `footer.help` | Help and accessibility | सहायता और सुगम्यता | मदत आणि सुलभता |
+| `footer.policies` | Privacy and terms | गोपनीयता और शर्तें | गोपनीयता आणि अटी |
 | `footer.link.how` | How it works | यह कैसे काम करता है | हे कसे काम करते |
 | `footer.link.limitations` | Limitations | सीमाएँ | मर्यादा |
 | `footer.link.sitemap` | Sitemap | साइटमैप | साइटमॅप |
 | `footer.link.apply` | Check eligibility and apply | पात्रता जाँचें और आवेदन करें | पात्रता तपासा आणि अर्ज करा |
 | `footer.link.upload` | Upload documents once | दस्तावेज़ एक बार अपलोड करें | कागदपत्रे एकदाच अपलोड करा |
 | `footer.link.track` | Track your application | अपने आवेदन की स्थिति देखें | तुमच्या अर्जाची स्थिती पहा |
-| `footer.link.officer` | Officer review | अधिकारी समीक्षा | अधिकारी छाननी |
+| `footer.link.officer` | Review queue | समीक्षा कतार | छाननी रांग |
 | `footer.link.help` | Help and FAQs | सहायता और सामान्य प्रश्न | मदत आणि वारंवार विचारले जाणारे प्रश्न |
 | `footer.link.contact` | Contact (fictional) | संपर्क (काल्पनिक) | संपर्क (काल्पनिक) |
 | `footer.link.accessibility` | Accessibility statement | सुगम्यता विवरण | सुलभता निवेदन |
 | `footer.link.privacy` | Privacy and responsible use | गोपनीयता और ज़िम्मेदार उपयोग | गोपनीयता आणि जबाबदार वापर |
 | `footer.link.terms` | Terms of use | उपयोग की शर्तें | वापराच्या अटी |
+| `footer.link.awaiting` | Cases awaiting review | समीक्षा की प्रतीक्षा वाले मामले | छाननीच्या प्रतीक्षेतील प्रकरणे |
 | `footer.owned` | Content owned by {department} - fictional, for demonstration only. | सामग्री का स्वामित्व: {department} - काल्पनिक, केवल प्रदर्शन के लिए। | मजकुराची मालकी: {department} - काल्पनिक, फक्त प्रात्यक्षिकासाठी. |
 | `footer.updated` | Last updated: {date} | अंतिम अद्यतन: {date} | शेवटचे अद्ययावत: {date} |
+| `footer.officer` | Officer console | अधिकारी कंसोल | अधिकारी कन्सोल |
+| `footer.blurb` | VerifyOnce verifies a citizen's documents once and reuses them for every scheme. This is a fictional demonstration: every person, document and scheme on it is synthetic. | VerifyOnce नागरिक के दस्तावेज़ों का एक बार सत्यापन करता है और हर योजना के लिए उनका दोबारा उपयोग करता है। यह एक काल्पनिक प्रदर्शन है: इसमें हर व्यक्ति, दस्तावेज़ और योजना सिंथेटिक है। | VerifyOnce नागरिकाच्या कागदपत्रांची एकदाच पडताळणी करते आणि प्रत्येक योजनेसाठी ती पुन्हा वापरते. हे एक काल्पनिक प्रात्यक्षिक आहे: यातील प्रत्येक व्यक्ती, कागदपत्र आणि योजना सिंथेटिक आहे. |
 
 ## System status line
 
@@ -92,6 +99,7 @@ How to read it:
 | `status.explanationsOff` | explanations off | व्याख्याएँ बंद | स्पष्टीकरणे बंद |
 | `status.uploads` | uploads {types} up to {mb} MB | अपलोड {types}, अधिकतम {mb} MB | अपलोड {types}, कमाल {mb} MB |
 | `status.or` |  or  |  या  |  किंवा  |
+| `status.details` | Technical details | तकनीकी विवरण | तांत्रिक तपशील |
 
 ## Common interface text
 
@@ -108,6 +116,11 @@ How to read it:
 | `ui.required` | (required) | (अनिवार्य) | (आवश्यक) |
 | `ui.requiredNote` | Fields marked <req>*</req> are required. | <req>*</req> चिह्नित फ़ील्ड अनिवार्य हैं। | <req>*</req> खूण असलेली क्षेत्रे आवश्यक आहेत. |
 | `ui.refresh` | Refresh | रीफ़्रेश करें | रीफ्रेश करा |
+| `ui.related` | Related pages | संबंधित पृष्ठ | संबंधित पाने |
+| `ui.step.done` | Completed | पूर्ण | पूर्ण |
+| `ui.step.current` | In progress | जारी है | सुरू आहे |
+| `ui.step.todo` | Not yet | अभी नहीं | अद्याप नाही |
+| `ui.step.skipped` | Not needed | आवश्यक नहीं | आवश्यक नाही |
 
 ## Translation notes
 
@@ -289,6 +302,7 @@ How to read it:
 | `possible.lead` | Using the documents already on file. No new upload is needed. | पहले से उपलब्ध दस्तावेज़ों के आधार पर। नया अपलोड आवश्यक नहीं है। | आधीपासून उपलब्ध कागदपत्रांच्या आधारे. नवीन अपलोडची गरज नाही. |
 | `possible.apply` | Apply for {scheme} | {scheme} के लिए आवेदन करें | {scheme} या योजनेसाठी अर्ज करा |
 | `possible.applying` | Applying… | आवेदन किया जा रहा है… | अर्ज केला जात आहे… |
+| `possible.noUpload` | Uses your verified documents. No re-upload. | आपके सत्यापित दस्तावेज़ों का उपयोग होगा। दोबारा अपलोड नहीं। | तुमची पडताळलेली कागदपत्रे वापरली जातील. पुन्हा अपलोड नाही. |
 
 ## Home page
 
@@ -297,11 +311,7 @@ How to read it:
 | `home.title` | Welcome to the VerifyOnce Citizen Service Portal | VerifyOnce नागरिक सेवा पोर्टल में आपका स्वागत है | VerifyOnce नागरी सेवा पोर्टलवर आपले स्वागत आहे |
 | `home.lead` | Upload your documents once. They are verified, then reused for every scheme you apply to. Clear rules decide eligibility, and an officer reviews every uncertain case. | अपने दस्तावेज़ एक बार अपलोड करें। उनका सत्यापन होता है और फिर आपके हर आवेदन में उनका उपयोग होता है। पात्रता का निर्णय स्पष्ट नियम करते हैं, और हर अनिश्चित मामले की समीक्षा एक अधिकारी करता है। | तुमची कागदपत्रे एकदाच अपलोड करा. त्यांची पडताळणी होते आणि नंतर तुम्ही अर्ज करत असलेल्या प्रत्येक योजनेसाठी ती पुन्हा वापरली जातात. पात्रतेचा निर्णय स्पष्ट नियम घेतात, आणि प्रत्येक अनिश्चित प्रकरणाची छाननी अधिकारी करतात. |
 | `home.ctaApply` | Check eligibility and apply | पात्रता जाँचें और आवेदन करें | पात्रता तपासा आणि अर्ज करा |
-| `home.ctaHelp` | Read the help guide | सहायता मार्गदर्शिका पढ़ें | मदत मार्गदर्शिका वाचा |
 | `home.canDo` | What you can do here | आप यहाँ क्या कर सकते हैं | तुम्ही येथे काय करू शकता |
-| `home.canDo.apply` | Check which schemes you qualify for, and apply with the documents already on file. | जानें कि आप किन योजनाओं के पात्र हैं, और पहले से उपलब्ध दस्तावेज़ों से आवेदन करें। | तुम्ही कोणत्या योजनांसाठी पात्र आहात ते तपासा, आणि आधीच उपलब्ध कागदपत्रांसह अर्ज करा. |
-| `home.canDo.upload` | Upload your identity card, income certificate and marksheet once, and see what was read. | अपना पहचान पत्र, आय प्रमाण पत्र और अंकपत्र एक बार अपलोड करें, और देखें कि क्या पढ़ा गया। | तुमचे ओळखपत्र, उत्पन्नाचा दाखला आणि गुणपत्रिका एकदाच अपलोड करा, आणि काय वाचले गेले ते पहा. |
-| `home.canDo.track` | Track each application and read the decision, rule by rule. | हर आवेदन की स्थिति देखें और निर्णय को नियम-दर-नियम पढ़ें। | प्रत्येक अर्जाची स्थिती पहा आणि निर्णय नियमानुसार वाचा. |
 | `home.canDo.how` | Learn how decisions are made, and when an officer checks a case. | जानें कि निर्णय कैसे लिए जाते हैं, और कब कोई अधिकारी मामले की जाँच करता है। | निर्णय कसे घेतले जातात, आणि अधिकारी प्रकरण केव्हा तपासतात ते जाणून घ्या. |
 | `home.notices` | Announcements and notices | घोषणाएँ और सूचनाएँ | घोषणा आणि सूचना |
 | `home.noticeTag.notice` | Notice | सूचना | सूचना |
@@ -311,35 +321,45 @@ How to read it:
 | `home.notice.2` | Merit Book Grant (demo scheme) is open: marks of at least 75% and family income up to ₹5,00,000. | मेधा पुस्तक अनुदान (डेमो योजना) आरंभ: कम से कम 75% अंक और ₹5,00,000 तक की पारिवारिक आय। | गुणवत्ता पुस्तक अनुदान (डेमो योजना) सुरू: किमान 75% गुण आणि ₹5,00,000 पर्यंत कौटुंबिक उत्पन्न. |
 | `home.notice.3` | Scholarship and Fee Waiver (demo) rulesets 2026.2: date of birth now counts as identity evidence. | छात्रवृत्ति और शुल्क माफ़ी (डेमो) नियमावली 2026.2: जन्म तिथि अब पहचान के प्रमाण के रूप में मान्य है। | शिष्यवृत्ती आणि शुल्क माफी (डेमो) नियमावली 2026.2: जन्मतारीख आता ओळखीचा पुरावा म्हणून ग्राह्य आहे. |
 | `home.notice.4` | Scheduled reset: the demo database is reset before each presentation. | निर्धारित रीसेट: हर प्रस्तुति से पहले डेमो डेटाबेस रीसेट किया जाता है। | नियोजित रीसेट: प्रत्येक सादरीकरणापूर्वी डेमो डेटाबेस रीसेट केला जातो. |
-| `home.services` | Services | सेवाएँ | सेवा |
 | `home.service.apply.title` | Check eligibility and apply | पात्रता जाँचें और आवेदन करें | पात्रता तपासा आणि अर्ज करा |
 | `home.service.apply.body` | See every rule checked against your verified documents and apply in one step. | अपने सत्यापित दस्तावेज़ों पर हर नियम की जाँच देखें और एक ही चरण में आवेदन करें। | तुमच्या पडताळलेल्या कागदपत्रांवर प्रत्येक नियमाची तपासणी पहा आणि एकाच टप्प्यात अर्ज करा. |
+| `home.service.apply.action` | Check eligibility | पात्रता जाँचें | पात्रता तपासा |
 | `home.service.upload.title` | Upload documents once | दस्तावेज़ एक बार अपलोड करें | कागदपत्रे एकदाच अपलोड करा |
 | `home.service.upload.body` | Identity card, income certificate and marksheet. PNG or JPG, up to 3 MB. | पहचान पत्र, आय प्रमाण पत्र और अंकपत्र। PNG या JPG, अधिकतम 3 MB। | ओळखपत्र, उत्पन्नाचा दाखला आणि गुणपत्रिका. PNG किंवा JPG, कमाल 3 MB. |
+| `home.service.upload.action` | Upload documents | दस्तावेज़ अपलोड करें | कागदपत्रे अपलोड करा |
 | `home.service.track.title` | Track your application | अपने आवेदन की स्थिति देखें | तुमच्या अर्जाची स्थिती पहा |
 | `home.service.track.body` | See the status and the decision record for each scheme you applied to. | आपने जिन योजनाओं के लिए आवेदन किया है, उनकी स्थिति और निर्णय रिकॉर्ड देखें। | तुम्ही अर्ज केलेल्या प्रत्येक योजनेची स्थिती आणि निर्णयाची नोंद पहा. |
+| `home.service.track.action` | Track an application | आवेदन की स्थिति देखें | अर्जाची स्थिती पहा |
 | `home.service.officer.title` | Officer review | अधिकारी समीक्षा | अधिकारी छाननी |
 | `home.service.officer.body` | For officers: review uncertain cases and record decisions with reasons. | अधिकारियों के लिए: अनिश्चित मामलों की समीक्षा करें और कारण सहित निर्णय दर्ज करें। | अधिकाऱ्यांसाठी: अनिश्चित प्रकरणांची छाननी करा आणि कारणांसह निर्णय नोंदवा. |
 | `home.how` | How it works | यह कैसे काम करता है | हे कसे काम करते |
 | `home.howStep` | Step {n}: | चरण {n}: | टप्पा {n}: |
-| `home.step.1.title` | Upload once | एक बार अपलोड करें | एकदाच अपलोड करा |
-| `home.step.1.body` | The image quality is measured, then a model reads each field into a fixed form. Nothing is guessed. | छवि की गुणवत्ता मापी जाती है, फिर एक मॉडल हर फ़ील्ड को एक निर्धारित प्रारूप में पढ़ता है। कुछ भी अनुमान से नहीं भरा जाता। | प्रतिमेची गुणवत्ता मोजली जाते, नंतर एक मॉडेल प्रत्येक क्षेत्र एका ठरलेल्या नमुन्यात वाचते. काहीही अंदाजाने भरले जात नाही. |
-| `home.step.2.title` | Verify the facts | तथ्यों का सत्यापन | माहितीची पडताळणी |
-| `home.step.2.body` | Validators, confidence checks and cross-document comparison decide which facts are verified. | जाँच नियम, विश्वास स्तर की जाँच और दस्तावेज़ों का आपसी मिलान तय करते हैं कि कौन से तथ्य सत्यापित हैं। | तपासणी नियम, विश्वास पातळीची तपासणी आणि कागदपत्रांची परस्पर तुलना यांवरून कोणती माहिती पडताळलेली आहे ते ठरते. |
-| `home.step.3.title` | Reuse everywhere | हर जगह दोबारा उपयोग | सर्वत्र पुन्हा वापर |
-| `home.step.3.body` | Every scheme checks the same verified facts against versioned rules. Uncertain cases go to an officer. | हर योजना उन्हीं सत्यापित तथ्यों को अपनी संस्करणबद्ध नियमावली पर जाँचती है। अनिश्चित मामले अधिकारी के पास जाते हैं। | प्रत्येक योजना तीच पडताळलेली माहिती आवृत्तीबद्ध नियमांनुसार तपासते. अनिश्चित प्रकरणे अधिकाऱ्याकडे जातात. |
+| `home.step.1.title` | Upload your documents once | अपने दस्तावेज़ एक बार अपलोड करें | तुमची कागदपत्रे एकदाच अपलोड करा |
+| `home.step.1.body` | Add your identity card, income certificate and marksheet. The image quality is measured and each field is read into a fixed form. Nothing is guessed. | अपना पहचान पत्र, आय प्रमाण पत्र और अंकपत्र जोड़ें। छवि की गुणवत्ता मापी जाती है और हर फ़ील्ड एक निर्धारित प्रारूप में पढ़ी जाती है। कुछ भी अनुमान से नहीं भरा जाता। | तुमचे ओळखपत्र, उत्पन्नाचा दाखला आणि गुणपत्रिका जोडा. प्रतिमेची गुणवत्ता मोजली जाते आणि प्रत्येक क्षेत्र एका ठरलेल्या नमुन्यात वाचले जाते. काहीही अंदाजाने भरले जात नाही. |
+| `home.step.2.title` | Verification builds a reusable profile | सत्यापन से दोबारा उपयोग योग्य प्रोफ़ाइल बनती है | पडताळणीतून पुन्हा वापरता येणारे प्रोफाइल तयार होते |
+| `home.step.2.body` | Each field is checked and the documents are compared with each other. Verified facts form your profile; anything uncertain is flagged for an officer. | हर फ़ील्ड की जाँच होती है और दस्तावेज़ों की आपस में तुलना की जाती है। सत्यापित तथ्य आपकी प्रोफ़ाइल बनाते हैं; जो कुछ भी अनिश्चित है, वह अधिकारी के लिए चिह्नित किया जाता है। | प्रत्येक क्षेत्र तपासले जाते आणि कागदपत्रांची एकमेकांशी तुलना होते. पडताळलेली माहिती तुमचे प्रोफाइल बनवते; अनिश्चित असलेले काहीही अधिकाऱ्यासाठी चिन्हांकित केले जाते. |
+| `home.step.3.title` | Apply to schemes with verified documents | सत्यापित दस्तावेज़ों से योजनाओं के लिए आवेदन करें | पडताळलेल्या कागदपत्रांसह योजनांसाठी अर्ज करा |
+| `home.step.3.body` | Apply to any scheme without uploading again. Published rules decide, and if one scheme says no, you see the others you may qualify for. | दोबारा अपलोड किए बिना किसी भी योजना के लिए आवेदन करें। प्रकाशित नियम निर्णय लेते हैं, और अगर एक योजना में आप पात्र नहीं हैं, तो आपको वे अन्य योजनाएँ दिखती हैं जिनके लिए आप पात्र हो सकते हैं। | पुन्हा अपलोड न करता कोणत्याही योजनेसाठी अर्ज करा. प्रकाशित नियम निर्णय घेतात, आणि एखाद्या योजनेसाठी तुम्ही पात्र नसल्यास, तुम्ही पात्र ठरू शकता अशा इतर योजना दिसतात. |
 | `home.howLink` | Read how decisions are made, and the limitations | जानें कि निर्णय कैसे लिए जाते हैं, और इसकी सीमाएँ | निर्णय कसे घेतले जातात आणि मर्यादा कोणत्या आहेत ते वाचा |
-| `home.quickLinks` | Quick links | त्वरित लिंक | द्रुत दुवे |
-| `home.quick.apply` | Check scheme eligibility | योजना की पात्रता जाँचें | योजनेची पात्रता तपासा |
-| `home.quick.upload` | Upload a document | दस्तावेज़ अपलोड करें | कागदपत्र अपलोड करा |
-| `home.quick.track` | Track an application | आवेदन की स्थिति देखें | अर्जाची स्थिती पहा |
 | `home.quick.officer` | Officer review queue | अधिकारी समीक्षा कतार | अधिकारी छाननी रांग |
-| `home.quick.how` | How decisions are made | निर्णय कैसे लिए जाते हैं | निर्णय कसे घेतले जातात |
-| `home.quick.accessibility` | Accessibility statement | सुगम्यता विवरण | सुलभता निवेदन |
 | `home.helpTitle` | Help and support | सहायता और समर्थन | मदत आणि सहाय्य |
 | `home.help.1` | New to the portal? The <help>Help and FAQs</help> page explains documents, file types and what each status means. | पोर्टल पर नए हैं? <help>सहायता और सामान्य प्रश्न</help> पृष्ठ पर दस्तावेज़, फ़ाइल के प्रकार और हर स्थिति का अर्थ समझाया गया है। | पोर्टलवर नवीन आहात? <help>मदत आणि वारंवार विचारले जाणारे प्रश्न</help> या पानावर कागदपत्रे, फाइलचे प्रकार आणि प्रत्येक स्थितीचा अर्थ समजावून सांगितला आहे. |
 | `home.help.2` | For accessibility needs, read the <a11y>accessibility statement</a11y>. Use the text size, high contrast and language controls at the top of every page. | सुगम्यता संबंधी आवश्यकताओं के लिए <a11y>सुगम्यता विवरण</a11y> पढ़ें। हर पृष्ठ के ऊपर अक्षर आकार, उच्च कंट्रास्ट और भाषा के विकल्पों का उपयोग करें। | सुलभतेच्या गरजांसाठी <a11y>सुलभता निवेदन</a11y> वाचा. प्रत्येक पानाच्या वर अक्षरांचा आकार, उच्च कॉन्ट्रास्ट आणि भाषेचे पर्याय वापरा. |
 | `home.help.3` | This is a fictional demonstration. <contact>Contact details</contact> are for illustration only. | यह एक काल्पनिक प्रदर्शन है। <contact>संपर्क विवरण</contact> केवल उदाहरण के लिए हैं। | हे एक काल्पनिक प्रात्यक्षिक आहे. <contact>संपर्क तपशील</contact> फक्त उदाहरणासाठी आहेत. |
+| `home.eyebrow` | Citizen Service Portal | नागरिक सेवा पोर्टल | नागरी सेवा पोर्टल |
+| `home.heroStatement` | Verify your documents once. Use them across multiple government schemes. | अपने दस्तावेज़ों का एक बार सत्यापन कराएँ। उन्हें कई सरकारी योजनाओं में उपयोग करें। | तुमच्या कागदपत्रांची एकदाच पडताळणी करा. ती अनेक सरकारी योजनांसाठी वापरा. |
+| `home.ctaUpload` | Upload documents | दस्तावेज़ अपलोड करें | कागदपत्रे अपलोड करा |
+| `home.ctaHow` | Understand the process first | पहले प्रक्रिया समझें | आधी प्रक्रिया समजून घ्या |
+| `home.flow.caption` | One verified profile, many applications | एक सत्यापित प्रोफ़ाइल, कई आवेदन | एक पडताळलेले प्रोफाइल, अनेक अर्ज |
+| `home.flow.docs` | Your documents | आपके दस्तावेज़ | तुमची कागदपत्रे |
+| `home.flow.profile` | Verified profile | सत्यापित प्रोफ़ाइल | पडताळलेले प्रोफाइल |
+| `home.flow.profileBody` | Each field is checked once and recorded with its source. | हर फ़ील्ड की एक बार जाँच होती है और उसके स्रोत के साथ दर्ज की जाती है। | प्रत्येक क्षेत्राची एकदाच तपासणी होते आणि त्याच्या स्रोतासह नोंद होते. |
+| `home.flow.schemes` | Schemes you can apply to | योजनाएँ जिनके लिए आप आवेदन कर सकते हैं | तुम्ही अर्ज करू शकता अशा योजना |
+| `home.flow.reuse` | Same documents, no re-upload | वही दस्तावेज़, दोबारा अपलोड नहीं | तीच कागदपत्रे, पुन्हा अपलोड नाही |
+| `home.servicesEyebrow` | Citizen services | नागरिक सेवाएँ | नागरी सेवा |
+| `home.notSure` | Not sure where to start? | समझ नहीं आ रहा कहाँ से शुरू करें? | कुठून सुरुवात करावी हे कळत नाही? |
+| `home.howEyebrow` | Three steps | तीन चरण | तीन टप्पे |
+| `home.officers.title` | For officers | अधिकारियों के लिए | अधिकाऱ्यांसाठी |
 
 ## Citizen services
 
@@ -358,6 +378,39 @@ How to read it:
 | `citizen.chooseTitle` | Choose a profile to continue | आगे बढ़ने के लिए प्रोफ़ाइल चुनें | पुढे जाण्यासाठी प्रोफाइल निवडा |
 | `citizen.chooseBody` | Select a synthetic profile above, or start a new one. | ऊपर कोई सिंथेटिक प्रोफ़ाइल चुनें, या नई प्रोफ़ाइल शुरू करें। | वर एखादे सिंथेटिक प्रोफाइल निवडा, किंवा नवीन प्रोफाइल सुरू करा. |
 | `citizen.step2` | Step 2: choose a service | चरण 2: सेवा चुनें | टप्पा 2: सेवा निवडा |
+| `citizen.helpTitle` | Need help? | सहायता चाहिए? | मदत हवी आहे? |
+| `citizen.helpBody` | The <help>help guide</help> explains documents, file types and what each status means. | <help>सहायता मार्गदर्शिका</help> दस्तावेज़, फ़ाइल प्रकार और हर स्थिति का अर्थ समझाती है। | <help>मदत मार्गदर्शिका</help> कागदपत्रे, फाइलचे प्रकार आणि प्रत्येक स्थितीचा अर्थ स्पष्ट करते. |
+| `citizen.progress` | Your applicant dashboard | आपका आवेदक डैशबोर्ड | तुमचा अर्जदार डॅशबोर्ड |
+| `citizen.stat.documents` | Documents on file | उपलब्ध दस्तावेज़ | उपलब्ध कागदपत्रे |
+| `citizen.stat.ofThree` | {n} of 3 | 3 में से {n} | 3 पैकी {n} |
+| `citizen.stat.verified` | Fully verified | पूरी तरह सत्यापित | पूर्ण पडताळलेली |
+| `citizen.stat.applications` | Applications | आवेदन | अर्ज |
+| `citizen.stat.awaiting` | With an officer | अधिकारी के पास | अधिकाऱ्याकडे |
+| `citizen.docs` | Document checklist | दस्तावेज़ सूची | कागदपत्रांची यादी |
+| `citizen.doc.none` | Not uploaded | अपलोड नहीं किया | अपलोड केलेले नाही |
+| `citizen.doc.verified` | Verified | सत्यापित | पडताळलेले |
+| `citizen.doc.flagged` | Flagged for officer check | अधिकारी जाँच के लिए चिह्नित | अधिकाऱ्याच्या तपासणीसाठी चिन्हांकित |
+| `citizen.doc.rejected` | Value rejected by officer | अधिकारी ने मान अस्वीकार किया | अधिकाऱ्याने मूल्य नाकारले |
+| `citizen.doc.uploaded` | Uploaded, not verified | अपलोड किया, सत्यापित नहीं | अपलोड केले, पडताळलेले नाही |
+| `citizen.doc.fields` | {verified} of {total} fields verified | {total} में से {verified} फ़ील्ड सत्यापित | {total} पैकी {verified} क्षेत्रे पडताळलेली |
+| `citizen.doc.uploadThis` | Upload now | अभी अपलोड करें | आता अपलोड करा |
+| `citizen.services` | Services for this applicant | इस आवेदक के लिए सेवाएँ | या अर्जदारासाठी सेवा |
+| `citizen.next` | Next step | अगला चरण | पुढचा टप्पा |
+| `citizen.next.upload` | Upload your documents | अपने दस्तावेज़ अपलोड करें | तुमची कागदपत्रे अपलोड करा |
+| `citizen.next.upload.body` | Start with an identity card, an income certificate and a marksheet. Each is read once and reused for every scheme. | पहचान पत्र, आय प्रमाण पत्र और अंकपत्र से शुरू करें। हर दस्तावेज़ एक बार पढ़ा जाता है और हर योजना के लिए दोबारा उपयोग होता है। | ओळखपत्र, उत्पन्नाचा दाखला आणि गुणपत्रिकेपासून सुरुवात करा. प्रत्येक कागदपत्र एकदाच वाचले जाते आणि प्रत्येक योजनेसाठी पुन्हा वापरले जाते. |
+| `citizen.next.upload.action` | Upload documents | दस्तावेज़ अपलोड करें | कागदपत्रे अपलोड करा |
+| `citizen.next.review` | Some fields are flagged | कुछ फ़ील्ड चिह्नित हैं | काही क्षेत्रे चिन्हांकित आहेत |
+| `citizen.next.review.body` | You can still apply. An officer will check the flagged fields before a decision. A clearer image may avoid this. | आप फिर भी आवेदन कर सकते हैं। निर्णय से पहले एक अधिकारी चिह्नित फ़ील्ड की जाँच करेगा। अधिक साफ़ छवि से इससे बचा जा सकता है। | तुम्ही तरीही अर्ज करू शकता. निर्णयापूर्वी अधिकारी चिन्हांकित क्षेत्रे तपासतील. अधिक स्पष्ट प्रतिमेमुळे हे टाळता येऊ शकते. |
+| `citizen.next.review.action` | Apply for schemes | योजनाओं के लिए आवेदन करें | योजनांसाठी अर्ज करा |
+| `citizen.next.apply` | Apply for a scheme | किसी योजना के लिए आवेदन करें | एखाद्या योजनेसाठी अर्ज करा |
+| `citizen.next.apply.body` | Your documents are on file. See which schemes you qualify for and apply in one step. | आपके दस्तावेज़ उपलब्ध हैं। देखें कि आप किन योजनाओं के लिए पात्र हैं और एक ही चरण में आवेदन करें। | तुमची कागदपत्रे उपलब्ध आहेत. तुम्ही कोणत्या योजनांसाठी पात्र आहात ते पहा आणि एकाच टप्प्यात अर्ज करा. |
+| `citizen.next.apply.action` | Apply for schemes | योजनाओं के लिए आवेदन करें | योजनांसाठी अर्ज करा |
+| `citizen.next.waiting` | An officer is reviewing your case | एक अधिकारी आपके मामले की समीक्षा कर रहा है | अधिकारी तुमच्या प्रकरणाची छाननी करत आहेत |
+| `citizen.next.waiting.body` | Applications with an officer: {n}. No action is needed from you now. | अधिकारी के पास आवेदन: {n}। अभी आपको कुछ करने की आवश्यकता नहीं है। | अधिकाऱ्याकडे असलेले अर्ज: {n}. आत्ता तुम्हाला काहीही करण्याची गरज नाही. |
+| `citizen.next.waiting.action` | Track applications | आवेदनों की स्थिति देखें | अर्जांची स्थिती पहा |
+| `citizen.next.track` | Follow your applications | अपने आवेदनों पर नज़र रखें | तुमच्या अर्जांचा मागोवा घ्या |
+| `citizen.next.track.body` | Applications on record: {n}. See each decision, rule by rule, and its history. | दर्ज आवेदन: {n}। हर निर्णय, नियम दर नियम, और उसका इतिहास देखें। | नोंदवलेले अर्ज: {n}. प्रत्येक निर्णय, नियमानुसार, आणि त्याचा इतिहास पहा. |
+| `citizen.next.track.action` | Track applications | आवेदनों की स्थिति देखें | अर्जांची स्थिती पहा |
 
 ## Profile picker
 
@@ -378,6 +431,11 @@ How to read it:
 | `picker.newHint` | Letters, numbers, hyphens or underscores. | अक्षर, अंक, हाइफ़न या अंडरस्कोर। | अक्षरे, अंक, हायफन किंवा अंडरस्कोर. |
 | `picker.newError` | Use 2 to 40 letters, numbers, hyphens or underscores, for example demo-live. | 2 से 40 अक्षर, अंक, हाइफ़न या अंडरस्कोर का उपयोग करें, जैसे demo-live। | 2 ते 40 अक्षरे, अंक, हायफन किंवा अंडरस्कोर वापरा, उदा. demo-live. |
 | `picker.newAlert` | New profile <b>{id}</b>: upload its documents first. It is saved with the first upload. | नई प्रोफ़ाइल <b>{id}</b>: पहले इसके दस्तावेज़ अपलोड करें। पहले अपलोड के साथ यह सहेजी जाती है। | नवीन प्रोफाइल <b>{id}</b>: आधी याची कागदपत्रे अपलोड करा. पहिल्या अपलोडसोबत ते जतन होते. |
+| `picker.current` | Current applicant | वर्तमान आवेदक | सध्याचा अर्जदार |
+| `picker.change` | Change applicant | आवेदक बदलें | अर्जदार बदला |
+| `picker.keep` | Keep this applicant | यही आवेदक रखें | हाच अर्जदार ठेवा |
+| `picker.demoApplicants` | Demo applicants | डेमो आवेदक | डेमो अर्जदार |
+| `picker.demoHint` | Choose a fictional applicant. Their synthetic documents are already on file. | कोई काल्पनिक आवेदक चुनें। उनके सिंथेटिक दस्तावेज़ पहले से उपलब्ध हैं। | एखादा काल्पनिक अर्जदार निवडा. त्यांची सिंथेटिक कागदपत्रे आधीपासून उपलब्ध आहेत. |
 
 ## Upload documents
 
@@ -419,6 +477,23 @@ How to read it:
 | `upload.err.type` | Only PNG or JPG images are accepted. PDF, GIF, WEBP and other files are not supported. | केवल PNG या JPG छवियाँ स्वीकार की जाती हैं। PDF, GIF, WEBP और अन्य फ़ाइलें समर्थित नहीं हैं। | फक्त PNG किंवा JPG प्रतिमा स्वीकारल्या जातात. PDF, GIF, WEBP आणि इतर फाइल्स समर्थित नाहीत. |
 | `upload.err.size` | The file is larger than {mb} MB. Upload a PNG or JPG image under {mb} MB. | फ़ाइल {mb} MB से बड़ी है। {mb} MB से छोटी PNG या JPG छवि अपलोड करें। | फाइल {mb} MB पेक्षा मोठी आहे. {mb} MB पेक्षा लहान PNG किंवा JPG प्रतिमा अपलोड करा. |
 | `upload.err.empty` | The file is empty. Choose a PNG or JPG image of the document. | फ़ाइल खाली है। दस्तावेज़ की PNG या JPG छवि चुनें। | फाइल रिकामी आहे. कागदपत्राची PNG किंवा JPG प्रतिमा निवडा. |
+| `upload.step3` | Upload and read the document | दस्तावेज़ अपलोड करें और पढ़वाएँ | कागदपत्र अपलोड करा आणि वाचू द्या |
+| `upload.submitHint` | It will be saved as: {doc}. | यह इस रूप में सहेजा जाएगा: {doc}। | हे या स्वरूपात जतन होईल: {doc}. |
+| `upload.sampleBox` | Demo sample documents | डेमो नमूना दस्तावेज़ | डेमो नमुना कागदपत्रे |
+| `upload.sampleBoxBody` | No synthetic document of your own? Pick a sample. It fills in the file and the document type. | आपके पास अपना सिंथेटिक दस्तावेज़ नहीं है? कोई नमूना चुनें। यह फ़ाइल और दस्तावेज़ का प्रकार भर देता है। | तुमचे स्वतःचे सिंथेटिक कागदपत्र नाही? एखादा नमुना निवडा. तो फाइल आणि कागदपत्राचा प्रकार भरतो. |
+| `upload.working` | Processing your document | आपका दस्तावेज़ संसाधित हो रहा है | तुमच्या कागदपत्रावर प्रक्रिया सुरू आहे |
+| `upload.stage.1` | Sending the image to the server | छवि सर्वर पर भेजी जा रही है | प्रतिमा सर्व्हरवर पाठवली जात आहे |
+| `upload.stage.2` | Measuring image quality and reading the fields | छवि की गुणवत्ता मापी जा रही है और फ़ील्ड पढ़ी जा रही हैं | प्रतिमेची गुणवत्ता मोजली जात आहे आणि क्षेत्रे वाचली जात आहेत |
+| `upload.stage.3` | Checking each field and comparing it with your other documents | हर फ़ील्ड की जाँच और आपके अन्य दस्तावेज़ों से तुलना | प्रत्येक क्षेत्राची तपासणी आणि तुमच्या इतर कागदपत्रांशी तुलना |
+| `upload.next.title` | What happens after you upload | अपलोड के बाद क्या होता है | अपलोड केल्यानंतर काय होते |
+| `upload.next.1` | The image quality (sharpness and contrast) is measured. No AI is used for this. | छवि की गुणवत्ता (स्पष्टता और कंट्रास्ट) मापी जाती है। इसके लिए AI का उपयोग नहीं होता। | प्रतिमेची गुणवत्ता (स्पष्टता आणि कॉन्ट्रास्ट) मोजली जाते. यासाठी AI वापरले जात नाही. |
+| `upload.next.2` | The fields are read into a fixed form. An unreadable field is left empty, never guessed. | फ़ील्ड एक निर्धारित प्रारूप में पढ़ी जाती हैं। न पढ़ी जा सकने वाली फ़ील्ड खाली छोड़ी जाती है, अनुमान से नहीं भरी जाती। | क्षेत्रे एका ठरलेल्या नमुन्यात वाचली जातात. न वाचता येणारे क्षेत्र रिकामे ठेवले जाते, अंदाजाने भरले जात नाही. |
+| `upload.next.3` | Each field is checked and marked verified or flagged, with the reason. | हर फ़ील्ड की जाँच होती है और कारण सहित उसे सत्यापित या चिह्नित किया जाता है। | प्रत्येक क्षेत्र तपासले जाते आणि कारणासह पडताळलेले किंवा चिन्हांकित केले जाते. |
+| `upload.next.4` | Verified documents are reused for every scheme. You upload each one only once. | सत्यापित दस्तावेज़ हर योजना के लिए दोबारा उपयोग होते हैं। आप हर दस्तावेज़ केवल एक बार अपलोड करते हैं। | पडताळलेली कागदपत्रे प्रत्येक योजनेसाठी पुन्हा वापरली जातात. तुम्ही प्रत्येक कागदपत्र फक्त एकदाच अपलोड करता. |
+| `upload.accepted` | Accepted files | स्वीकार्य फ़ाइलें | स्वीकारल्या जाणाऱ्या फाइल |
+| `upload.accepted.not` | PDF, GIF, WEBP and other formats are not accepted. | PDF, GIF, WEBP और अन्य प्रारूप स्वीकार नहीं किए जाते। | PDF, GIF, WEBP आणि इतर स्वरूपे स्वीकारली जात नाहीत. |
+| `upload.accepted.synthetic` | Synthetic documents only. Never upload real ones. | केवल सिंथेटिक दस्तावेज़। वास्तविक दस्तावेज़ कभी अपलोड न करें। | फक्त सिंथेटिक कागदपत्रे. खरी कागदपत्रे कधीही अपलोड करू नका. |
+| `upload.noDocsTitle` | No documents on file yet | अभी कोई दस्तावेज़ उपलब्ध नहीं | अद्याप कोणतेही कागदपत्र उपलब्ध नाही |
 
 ## Upload result
 
@@ -437,6 +512,12 @@ How to read it:
 | `outcome.caption` | Fields read from this upload | इस अपलोड से पढ़े गए फ़ील्ड | या अपलोडमधून वाचलेली क्षेत्रे |
 | `outcome.changed` | This upload changed an earlier fact: {field} is now {status} ({reasons}). | इस अपलोड से पहले का एक तथ्य बदला: {field} अब {status} है ({reasons})। | या अपलोडमुळे आधीची एक माहिती बदलली: {field} आता {status} आहे ({reasons}). |
 | `outcome.checksPassed` | checks passed | सभी जाँचें पूरी | सर्व तपासण्या पूर्ण |
+| `outcome.summary` | Summary of the fields read | पढ़ी गई फ़ील्ड का सारांश | वाचलेल्या क्षेत्रांचा सारांश |
+| `outcome.count.verified` | Verified: {n} | सत्यापित: {n} | पडताळलेली: {n} |
+| `outcome.count.flagged` | Flagged: {n} | चिह्नित: {n} | चिन्हांकित: {n} |
+| `outcome.count.unreadable` | Unreadable: {n} | पढ़ी नहीं जा सकीं: {n} | न वाचता आलेली: {n} |
+| `outcome.toApply` | Apply for schemes | योजनाओं के लिए आवेदन करें | योजनांसाठी अर्ज करा |
+| `outcome.another` | Upload another document | एक और दस्तावेज़ अपलोड करें | आणखी एक कागदपत्र अपलोड करा |
 
 ## Apply for schemes
 
@@ -448,9 +529,7 @@ How to read it:
 | `apply.loading` | Loading schemes… | योजनाएँ लोड हो रही हैं… | योजना लोड होत आहेत… |
 | `apply.noDocs` | No documents on file yet. Applying without them sends the case to an officer. | अभी कोई दस्तावेज़ उपलब्ध नहीं है। उनके बिना आवेदन करने पर मामला अधिकारी के पास जाएगा। | अद्याप कोणतेही कागदपत्र उपलब्ध नाही. त्यांच्याशिवाय अर्ज केल्यास प्रकरण अधिकाऱ्याकडे जाईल. |
 | `apply.caption` | Schemes, your current status, and the apply action | योजनाएँ, आपकी वर्तमान स्थिति और आवेदन का विकल्प | योजना, तुमची सद्यःस्थिती आणि अर्जाचा पर्याय |
-| `apply.col.scheme` | Scheme | योजना | योजना |
 | `apply.col.status` | Your status | आपकी स्थिति | तुमची स्थिती |
-| `apply.col.action` | Action | कार्रवाई | कृती |
 | `apply.notApplied` | Not applied | आवेदन नहीं किया | अर्ज केलेला नाही |
 | `apply.apply` | Apply | आवेदन करें | अर्ज करा |
 | `apply.again` | Apply again | दोबारा आवेदन करें | पुन्हा अर्ज करा |
@@ -462,6 +541,21 @@ How to read it:
 | `apply.failed` | Could not apply | आवेदन नहीं हो सका | अर्ज होऊ शकला नाही |
 | `apply.result` | Result: {scheme} | परिणाम: {scheme} | निकाल: {scheme} |
 | `apply.earlier` | Earlier in this visit | इस विज़िट में पहले | या भेटीत आधी |
+| `apply.panelHint` | Every scheme is checked against your verified documents. | हर योजना की जाँच आपके सत्यापित दस्तावेज़ों के आधार पर होती है। | प्रत्येक योजना तुमच्या पडताळलेल्या कागदपत्रांच्या आधारे तपासली जाते. |
+| `apply.reuseTitle` | Your verified documents are reused | आपके सत्यापित दस्तावेज़ों का दोबारा उपयोग होता है | तुमची पडताळलेली कागदपत्रे पुन्हा वापरली जातात |
+| `apply.reuseBody` | Every application below uses the documents already on file. You do not upload them again. | नीचे दिया हर आवेदन पहले से उपलब्ध दस्तावेज़ों का उपयोग करता है। आपको उन्हें दोबारा अपलोड नहीं करना पड़ता। | खालील प्रत्येक अर्ज आधीपासून उपलब्ध कागदपत्रे वापरतो. तुम्हाला ती पुन्हा अपलोड करावी लागत नाहीत. |
+| `apply.checks` | What is checked | किसकी जाँच होती है | काय तपासले जाते |
+| `apply.identity` | Verified identity: {fields} | सत्यापित पहचान: {fields} | पडताळलेली ओळख: {fields} |
+| `apply.op.gte` | {field}: at least {value} | {field}: कम से कम {value} | {field}: किमान {value} |
+| `apply.op.lte` | {field}: at most {value} | {field}: अधिकतम {value} | {field}: कमाल {value} |
+| `apply.op.eq` | {field}: {value} | {field}: {value} होना चाहिए | {field}: {value} असणे आवश्यक |
+| `apply.op.in` | {field}: one of {value} | {field}: इनमें से एक: {value} | {field}: यापैकी एक: {value} |
+| `apply.op.exists` | {field}: must be on file | {field}: उपलब्ध होना चाहिए | {field}: उपलब्ध असणे आवश्यक |
+| `apply.op.other` | {field}: {op} {value} | {field}: {op} {value} (नियम) | {field}: {op} {value} (नियम) |
+| `apply.next.title` | What happens next | आगे क्या होगा | पुढे काय होईल |
+| `apply.next.approve` | Nothing more is needed for this application. You can follow it under <track>Track your applications</track>. | इस आवेदन के लिए और कुछ आवश्यक नहीं है। आप इसे <track>अपने आवेदनों की स्थिति देखें</track> में देख सकते हैं। | या अर्जासाठी आणखी काहीही आवश्यक नाही. तुम्ही तो <track>तुमच्या अर्जांची स्थिती पहा</track> येथे पाहू शकता. |
+| `apply.next.reject` | This application does not meet the published rules. You can apply for other schemes with the same documents, without uploading again. | यह आवेदन प्रकाशित नियमों को पूरा नहीं करता। आप दोबारा अपलोड किए बिना, उन्हीं दस्तावेज़ों से अन्य योजनाओं के लिए आवेदन कर सकते हैं। | हा अर्ज प्रकाशित नियमांची पूर्तता करत नाही. तुम्ही पुन्हा अपलोड न करता, त्याच कागदपत्रांसह इतर योजनांसाठी अर्ज करू शकता. |
+| `apply.next.needs_human_review` | An officer will check the flagged evidence and record a decision. No action is needed from you now. Follow it under <track>Track your applications</track>. | एक अधिकारी चिह्नित साक्ष्य की जाँच करेगा और निर्णय दर्ज करेगा। अभी आपको कुछ करने की आवश्यकता नहीं है। इसे <track>अपने आवेदनों की स्थिति देखें</track> में देखें। | अधिकारी चिन्हांकित पुरावे तपासतील आणि निर्णय नोंदवतील. आत्ता तुम्हाला काहीही करण्याची गरज नाही. तो <track>तुमच्या अर्जांची स्थिती पहा</track> येथे पहा. |
 
 ## Track your applications
 
@@ -476,9 +570,24 @@ How to read it:
 | `track.col.application` | Application | आवेदन | अर्ज |
 | `track.col.status` | Status | स्थिति | स्थिती |
 | `track.col.decision` | Decision | निर्णय | निर्णय |
+| `track.col.updated` | Last updated | अंतिम अद्यतन | शेवटचा बदल |
 | `track.record` | Application #{id}: {scheme}. Decision record and history | आवेदन #{id}: {scheme}। निर्णय रिकॉर्ड और इतिहास | अर्ज #{id}: {scheme}. निर्णयाची नोंद आणि इतिहास |
 | `track.history` | History | इतिहास | इतिहास |
 | `track.loadingHistory` | Loading the history… | इतिहास लोड हो रहा है… | इतिहास लोड होत आहे… |
+| `track.noneTitle` | No applications yet | अभी कोई आवेदन नहीं | अद्याप कोणताही अर्ज नाही |
+| `track.appNo` | Application no. {id} | आवेदन सं. {id} | अर्ज क्र. {id} |
+| `track.progress` | Progress of application no. {id} | आवेदन सं. {id} की प्रगति | अर्ज क्र. {id} ची प्रगती |
+| `track.step.submitted` | Submitted | जमा किया गया | सादर केला |
+| `track.step.rules` | Checked against the rules | नियमों से जाँचा गया | नियमांनुसार तपासला |
+| `track.step.officer` | Officer review | अधिकारी समीक्षा | अधिकाऱ्याकडून छाननी |
+| `track.step.decision` | Decision | निर्णय | निर्णय |
+| `track.decidedBy` | Decided by | निर्णयकर्ता | निर्णय घेणारे |
+| `track.pendingOfficer` | Waiting for an officer | अधिकारी की प्रतीक्षा | अधिकाऱ्याच्या प्रतीक्षेत |
+| `track.whyWaiting` | Why an officer is checking this application | एक अधिकारी इस आवेदन की जाँच क्यों कर रहा है | अधिकारी हा अर्ज का तपासत आहेत |
+| `track.youNeed` | What you need to do | आपको क्या करना है | तुम्हाला काय करायचे आहे |
+| `track.need.approve` | Nothing. This application is approved. | कुछ नहीं। यह आवेदन स्वीकृत है। | काहीही नाही. हा अर्ज मंजूर आहे. |
+| `track.need.reject` | Nothing for this application. You can <apply>apply for other schemes</apply> with the same verified documents. | इस आवेदन के लिए कुछ नहीं। आप उन्हीं सत्यापित दस्तावेज़ों से <apply>अन्य योजनाओं के लिए आवेदन</apply> कर सकते हैं। | या अर्जासाठी काहीही नाही. तुम्ही त्याच पडताळलेल्या कागदपत्रांसह <apply>इतर योजनांसाठी अर्ज</apply> करू शकता. |
+| `track.need.needs_human_review` | Nothing for now. An officer will check the evidence and record a decision. You do not need to upload your documents again. | अभी कुछ नहीं। एक अधिकारी साक्ष्य की जाँच करेगा और निर्णय दर्ज करेगा। आपको अपने दस्तावेज़ दोबारा अपलोड करने की आवश्यकता नहीं है। | आत्ता काहीही नाही. अधिकारी पुरावे तपासतील आणि निर्णय नोंदवतील. तुम्हाला तुमची कागदपत्रे पुन्हा अपलोड करण्याची गरज नाही. |
 
 ## How it works
 

@@ -2,20 +2,56 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { usePageTitle } from "../components/Layout";
 import { useSystem } from "../components/status";
-import { PageHeader } from "../components/ui";
+import { Icon, PageHeader, type IconName } from "../components/ui";
 import { T, useI18n } from "../i18n";
 import { LIMITATION_KEYS } from "./HowItWorks";
 
-function InfoPage({ titleKey, leadKey, children }: { titleKey: string; leadKey?: string; children: ReactNode }) {
+const RELATED: { title: string; links: { to: string; key: string }[] }[] = [
+  {
+    title: "footer.services",
+    links: [
+      { to: "/citizen/apply", key: "footer.link.apply" },
+      { to: "/citizen/upload", key: "footer.link.upload" },
+      { to: "/citizen/track", key: "footer.link.track" },
+    ],
+  },
+  {
+    title: "footer.help",
+    links: [
+      { to: "/help", key: "footer.link.help" },
+      { to: "/accessibility", key: "footer.link.accessibility" },
+      { to: "/contact", key: "footer.link.contact" },
+    ],
+  },
+];
+
+function InfoPage({ titleKey, leadKey, icon = "info", children }: { titleKey: string; leadKey?: string; icon?: IconName; children: ReactNode }) {
   const { t } = useI18n();
   const title = t(titleKey);
   usePageTitle(title);
   return (
     <>
-      <PageHeader crumbs={[{ label: title }]} title={title}>
+      <PageHeader crumbs={[{ label: title }]} title={title} icon={icon}>
         {leadKey ? t(leadKey) : null}
       </PageHeader>
-      <div className="wrap prose-page py-6">{children}</div>
+      <div className="wrap grid gap-10 py-8 sm:py-10 lg:grid-cols-[1fr_17rem]">
+        <div className="prose-page min-w-0">{children}</div>
+        <aside className="space-y-4 self-start lg:sticky lg:top-14" aria-label={t("ui.related")}>
+          {RELATED.map((group) => (
+            <div key={group.title} className="rounded-md border border-line bg-canvas p-4">
+              <p className="text-sm font-bold tracking-wide text-muted uppercase">{t(group.title)}</p>
+              <ul className="mt-2 space-y-1.5">
+                {group.links.map((l) => (
+                  <li key={l.to} className="flex items-start gap-1.5">
+                    <Icon name="chevron" className="mt-1 h-3.5 w-3.5 text-accent" />
+                    <Link to={l.to}>{t(l.key)}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </aside>
+      </div>
     </>
   );
 }
@@ -50,7 +86,7 @@ export function Help() {
   const { t } = useI18n();
   const { status } = useSystem();
   return (
-    <InfoPage titleKey="help.title" leadKey="help.lead">
+    <InfoPage icon="help" titleKey="help.title" leadKey="help.lead">
       <h2>{t("help.start")}</h2>
       <Items ordered keys={["help.start.1", "help.start.2", "help.start.3", "help.start.4"]} links={PAGES} />
 
@@ -88,7 +124,7 @@ export function Help() {
 export function Accessibility() {
   const { t } = useI18n();
   return (
-    <InfoPage titleKey="a11y.title" leadKey="a11y.lead">
+    <InfoPage icon="eye" titleKey="a11y.title" leadKey="a11y.lead">
       <h2>{t("a11y.aim")}</h2>
       <p>{t("a11y.aim.body")}</p>
       <h2>{t("a11y.can")}</h2>
@@ -108,7 +144,7 @@ export function Accessibility() {
 export function Privacy() {
   const { t } = useI18n();
   return (
-    <InfoPage titleKey="privacy.title" leadKey="privacy.lead">
+    <InfoPage icon="lock" titleKey="privacy.title" leadKey="privacy.lead">
       <h2>{t("privacy.synthetic")}</h2>
       <p>
         <T k="privacy.synthetic.body" />
@@ -133,7 +169,7 @@ export function Privacy() {
 export function Terms() {
   const { t } = useI18n();
   return (
-    <InfoPage titleKey="terms.title" leadKey="terms.lead">
+    <InfoPage icon="doc" titleKey="terms.title" leadKey="terms.lead">
       <h2>{t("terms.demo")}</h2>
       <p>{t("terms.demo.body")}</p>
       <h2>{t("terms.use")}</h2>
@@ -149,7 +185,7 @@ export function Terms() {
 export function Contact() {
   const { t } = useI18n();
   return (
-    <InfoPage titleKey="contact.title" leadKey="contact.lead">
+    <InfoPage icon="person" titleKey="contact.title" leadKey="contact.lead">
       <p>
         <T k="contact.body" />
       </p>
@@ -199,7 +235,7 @@ const SITEMAP: { title: string; links: { to: string; key: string }[] }[] = [
 export function Sitemap() {
   const { t } = useI18n();
   return (
-    <InfoPage titleKey="sitemap.title" leadKey="sitemap.lead">
+    <InfoPage icon="list" titleKey="sitemap.title" leadKey="sitemap.lead">
       {SITEMAP.map((group) => (
         <section key={group.title} aria-label={t(group.title)}>
           <h2>{t(group.title)}</h2>

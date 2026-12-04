@@ -7,10 +7,10 @@ export function NotFound() {
   usePageTitle(t("notFound.title"));
   return (
     <>
-      <PageHeader crumbs={[{ label: t("notFound.title") }]} title={t("notFound.title")}>
+      <PageHeader crumbs={[{ label: t("notFound.title") }]} title={t("notFound.title")} icon="search">
         {t("notFound.lead")}
       </PageHeader>
-      <div className="wrap py-6">
+      <div className="wrap py-8">
         <p>
           <T k="notFound.body" links={{ home: "/", sitemap: "/sitemap" }} />
         </p>
