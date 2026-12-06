@@ -7,6 +7,7 @@ Built for Homingo Hackathon Edition 01, Automation track, problem statement B2: 
 Built with AI assistance (Claude Code). All design decisions, testing and review were done by the author.
 
 **Demo video:** https://youtu.be/nduty-0n-VY
+Backup copy (Google Drive): https://drive.google.com/drive/folders/1YNNg6c8a5_8zJOEXYFWwoMRpsiWd3lk4?usp=drive_link
 
 **Live demo:** https://verifyonce.onrender.com
 
