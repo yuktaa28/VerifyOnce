@@ -1,8 +1,9 @@
 """Thin HTTP client for the VerifyOnce API.
 
 The frontend holds no business logic: verdicts, flags, blocking rules and audit all
-come from these calls. API_BASE_URL comes from the environment or from .env (only that
-one value is read), defaulting to http://127.0.0.1:8000.
+come from these calls. API_BASE_URL comes from the environment or from .env, defaulting to
+http://127.0.0.1:8000. This is an officer tool: it sends OFFICER_PIN (environment or .env)
+with every request, because officer reads and actions need an authenticated officer.
 """
 
 from __future__ import annotations
@@ -40,10 +41,23 @@ def use_client(client: httpx.Client | None) -> None:
     _client = client
 
 
+def officer_pin() -> str | None:
+    """The officer PIN for this officer tool (OFFICER_PIN, or the older DEMO_PIN), from the
+    environment or .env. Officer reads and actions on the API need it."""
+    for name in ("OFFICER_PIN", "DEMO_PIN"):
+        if os.environ.get(name):
+            return os.environ[name]
+    if _ENV_FILE.is_file():
+        values = dotenv_values(_ENV_FILE)
+        return values.get("OFFICER_PIN") or values.get("DEMO_PIN") or None
+    return None
+
+
 def _http() -> httpx.Client:
     global _client
     if _client is None:
-        _client = httpx.Client(base_url=base_url(), timeout=180.0)
+        pin = officer_pin()
+        _client = httpx.Client(base_url=base_url(), timeout=180.0, headers={"X-Demo-Pin": pin} if pin else None)
     return _client
 
 

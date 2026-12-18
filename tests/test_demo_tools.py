@@ -19,6 +19,7 @@ from backend.service import profile_observations
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import demo_reset  # noqa: E402
+from conftest import OFFICER_HEADERS  # noqa: E402  (the shared tests act as an officer)
 
 MERIT = "merit_book_grant"
 
@@ -47,7 +48,7 @@ def test_with_applications_puts_two_cases_in_the_officer_queue(settings, schemes
         ("seed-name-mismatch", SCHOLARSHIP, "awaiting officer decision"),
         ("seed-low-confidence", SCHOLARSHIP, "awaiting officer decision"),
     ]
-    with TestClient(create_app(settings)) as client:
+    with TestClient(create_app(settings), headers=OFFICER_HEADERS) as client:
         queue = client.get("/officer/queue").json()
         assert [r["status"] for r in queue] == ["awaiting officer decision"] * 2
         assert client.get("/profiles/seed-below-marks/applications").json() == []  # kept for the live moment
@@ -84,13 +85,13 @@ def test_reset_on_every_start_of_a_fresh_container(settings, tmp_path):
     assert demo_reset.main([], settings=fresh) == 0
     assert database.is_file()
 
-    with TestClient(create_app(fresh)) as client:
+    with TestClient(create_app(fresh), headers=OFFICER_HEADERS) as client:
         assert client.get("/api/health").json()["status"] == "ok"
         assert len(client.get("/api/officer/queue").json()) == 2
         client.post("/api/profiles/seed-below-marks/applications", json={"scheme_id": SCHOLARSHIP})
         assert len(client.get("/api/profiles/seed-below-marks/applications").json()) == 1
     assert demo_reset.main([], settings=fresh) == 0  # the next start
-    with TestClient(create_app(fresh)) as client:
+    with TestClient(create_app(fresh), headers=OFFICER_HEADERS) as client:
         assert client.get("/api/profiles/seed-below-marks/applications").json() == []  # ready for the live moment
         assert len(client.get("/api/officer/queue").json()) == 2
 
@@ -136,7 +137,7 @@ def test_adding_the_scheme_does_not_change_the_existing_offers(seeded_client):
 
 def test_all_five_cases_end_to_end(settings, schemes):
     reset(settings, schemes, with_applications=False)
-    with TestClient(create_app(settings)) as client:
+    with TestClient(create_app(settings), headers=OFFICER_HEADERS) as client:
         for seed in SEED_PROFILES:
             for scheme_id, expected in seed.expected.items():
                 response = client.post(f"/profiles/{seed.id}/applications", json={"scheme_id": scheme_id})

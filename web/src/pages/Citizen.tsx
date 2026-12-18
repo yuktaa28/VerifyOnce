@@ -515,6 +515,7 @@ function UploadPage({ profileId }: { profileId: string }) {
         <Loadable loading={profile.loading && !profile.data} error={profile.error} label={t("upload.loadingDocs")}>
           <div className="space-y-6">
             <DocChecklist profile={profile.data} query={query} compact />
+            <CheckedMeans />
             <DocumentsOnFile profile={profile.data} />
           </div>
         </Loadable>
@@ -549,7 +550,16 @@ function DocumentsOnFile({ profile }: { profile: Profile | null }) {
               </div>
             </div>
             <div className="space-y-3 p-4">
-              <QualityLine quality={doc.image_quality} />
+              <div className="flex flex-col gap-4 md:flex-row md:items-start">
+                {doc.image_url ? <DocImage url={doc.image_url} profileId={profile.profile_id} doc={L.doc(doc.document_type)} /> : null}
+                <div className="min-w-0 flex-1 space-y-2">
+                  <QualityLine quality={doc.image_quality} />
+                  <p className="flex items-start gap-1.5 text-sm text-muted">
+                    <Icon name="info" className="mt-0.5 h-3.5 w-3.5" />
+                    <span>{t("issuer.status")}</span>
+                  </p>
+                </div>
+              </div>
               {doc.extraction.error ? (
                 <Alert tone="error">
                   {t("upload.extractionError")} <span lang="en">{doc.extraction.error}</span>
@@ -560,6 +570,56 @@ function DocumentsOnFile({ profile }: { profile: Profile | null }) {
           </article>
         );
       })}
+    </div>
+  );
+}
+
+/** The kept original image, fetched with this browser's profile token, as a small preview. */
+function DocImage({ url, profileId, doc }: { url: string; profileId: string; doc: string }) {
+  const { t } = useI18n();
+  const [src, setSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let objectUrl: string | null = null;
+    let live = true;
+    api.image(url, profileId).then(
+      (u) => {
+        objectUrl = u;
+        if (live) setSrc(u);
+        else URL.revokeObjectURL(u);
+      },
+      () => live && setFailed(true),
+    );
+    return () => {
+      live = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [url, profileId]);
+  if (failed) return null;
+  return (
+    <figure className="w-full shrink-0 md:w-48">
+      {src ? (
+        <a href={src} target="_blank" rel="noopener" aria-label={t("upload.originalOpen")}>
+          <img src={src} alt={t("upload.originalAlt", { doc })} className="max-h-48 w-full rounded border border-line bg-surface object-contain" />
+        </a>
+      ) : (
+        <div className="h-32 animate-pulse rounded border border-line bg-band" aria-hidden="true" />
+      )}
+      <figcaption className="mt-1 text-xs text-muted">{t("upload.original")}</figcaption>
+    </figure>
+  );
+}
+
+/** Says plainly what a "checked" field means, and what it does not. */
+function CheckedMeans() {
+  const { t } = useI18n();
+  return (
+    <div className="flex gap-3 rounded-md border border-info-edge bg-info-bg p-4 text-sm text-ink">
+      <Icon name="info" className="mt-0.5 h-5 w-5 text-info" />
+      <div>
+        <p className="font-bold">{t("issuer.title")}</p>
+        <p className="mt-1">{t("issuer.body")}</p>
+      </div>
     </div>
   );
 }
@@ -914,6 +974,11 @@ function UploadOutcome({ result, query, onAnother }: { result: UploadResult; que
   return (
     <div className="mt-8 space-y-4 border-t-2 border-line pt-6" aria-live="polite">
       <h3 className="text-xl font-bold text-heading">{t("outcome.title", { doc: L.doc(result.document_type), file: result.filename ?? "" })}</h3>
+      {result.profile_token ? (
+        <Alert tone="info" title={t("upload.privateTitle")}>
+          {t("upload.privateNote")}
+        </Alert>
+      ) : null}
       {result.status === "verified" ? (
         <Alert tone="success">{t("outcome.verified")}</Alert>
       ) : result.status === "flagged" ? (
@@ -1162,6 +1227,7 @@ function ApplyPage({ profileId }: { profileId: string }) {
                   {t("apply.reuseTitle")}
                 </p>
                 <p className="mt-1 text-sm text-muted">{t("apply.reuseBody")}</p>
+                <p className="mt-1 text-sm text-muted">{t("issuer.short")}</p>
                 <div className="mt-3">
                   <DocChecklist profile={profile.data} query={query} compact />
                 </div>
@@ -1268,7 +1334,7 @@ function TrackPage({ profileId }: { profileId: string }) {
               </table>
             </div>
             {applications.data.map((a) => (
-              <ApplicationRecord key={a.application_id} application={a} query={query} />
+              <ApplicationRecord key={a.application_id} application={a} query={query} profileId={profileId} />
             ))}
           </div>
         )}
@@ -1277,7 +1343,7 @@ function TrackPage({ profileId }: { profileId: string }) {
   );
 }
 
-function ApplicationRecord({ application, query }: { application: ProfileApplication; query: string }) {
+function ApplicationRecord({ application, query, profileId }: { application: ProfileApplication; query: string; profileId: string }) {
   const L = useLabels();
   const { t, lang } = L;
   const { person } = useApplicants();
@@ -1290,8 +1356,8 @@ function ApplicationRecord({ application, query }: { application: ProfileApplica
 
   useEffect(() => {
     if (!open || audit) return;
-    api.audit(a.application_id).then(setAudit, (exc) => setError(errorText(exc)));
-  }, [open, audit, a.application_id]);
+    api.audit(a.application_id, profileId).then(setAudit, (exc) => setError(errorText(exc)));
+  }, [open, audit, a.application_id, profileId]);
 
   const officerStep = a.awaiting_officer_decision ? "current" : a.decided_by_officer ? "done" : "skipped";
   const steps = [

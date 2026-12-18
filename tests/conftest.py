@@ -21,6 +21,11 @@ from backend.schemes import Scheme, load_schemes
 from backend.seed import seed_database
 
 DOCUMENTS = REPO_ROOT / "data" / "documents"
+# Officers must be authenticated (backend.auth). The shared test clients act as an officer
+# by sending the officer PIN with every request, so officer names still come from each
+# request body, as before. Tests of anonymous access build their own clients.
+TEST_OFFICER_PIN = "test-officer-pin"
+OFFICER_HEADERS = {"X-Demo-Pin": TEST_OFFICER_PIN}
 
 
 # --- Live tests are opt-in -------------------------------------------------------------
@@ -178,7 +183,8 @@ def upload(client: TestClient, profile_id: str, path: Path, document_type: str):
 
 @pytest.fixture
 def settings(tmp_path) -> Settings:
-    return Settings(database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}", cache_dir=tmp_path / "cache")
+    return Settings(database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}", cache_dir=tmp_path / "cache",
+                    uploads_dir=tmp_path / "uploads", demo_pin=TEST_OFFICER_PIN)
 
 
 @pytest.fixture
@@ -188,7 +194,7 @@ def schemes() -> dict[str, Scheme]:
 
 @pytest.fixture
 def client(settings) -> Iterator[TestClient]:
-    with TestClient(create_app(settings)) as test_client:
+    with TestClient(create_app(settings), headers=OFFICER_HEADERS) as test_client:
         yield test_client
 
 
@@ -227,5 +233,5 @@ def upload_client(settings, fake_gemini) -> Iterator[TestClient]:
     """API client whose extractor talks to the default provider, Gemini, mocked."""
     provider = GeminiProvider(api_key="test-key", model="gemini-test", client=fake_gemini)
     extractor = Extractor(provider, cache_dir=settings.cache_dir, sleep=lambda _seconds: None)
-    with TestClient(create_app(settings, extractor=extractor)) as test_client:
+    with TestClient(create_app(settings, extractor=extractor), headers=OFFICER_HEADERS) as test_client:
         yield test_client

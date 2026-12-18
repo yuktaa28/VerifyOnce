@@ -5,7 +5,7 @@ import { formatTime, verdictLabel } from "../format";
 import type { QueueRow, Verdict } from "../types";
 import { useApplicants } from "../components/applicants";
 import { PORTAL } from "../components/Layout";
-import { OfficerIdentity, useOfficerName } from "../components/officer";
+import { OfficerIdentity } from "../components/officer";
 import { AppStatusBadge, Badge, EmptyState, Icon, Loadable, PageHeader, Panel, VerdictBadge, cx, useAsync, type IconName } from "../components/ui";
 
 const AWAITING = "awaiting officer decision";
@@ -49,7 +49,6 @@ export function Console() {
   const query = params.get("q") ?? "";
   const sort = params.get("sort") ?? "";
   const queue = useAsync<QueueRow[]>(() => api.queue(), []);
-  const [officerName, setOfficerName] = useOfficerName();
   const applicants = useApplicants();
 
   useEffect(() => {
@@ -134,7 +133,7 @@ export function Console() {
           </ul>
         </section>
 
-        <OfficerIdentity name={officerName} onName={setOfficerName} />
+        <OfficerIdentity />
 
         <Panel
           title="Review queue"

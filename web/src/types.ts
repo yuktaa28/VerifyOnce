@@ -17,6 +17,7 @@ export interface Status {
   public_demo: boolean;
   officer_pin_required: boolean;
   officer_actions_enabled: boolean;
+  officer_sign_in: boolean;
   own_uploads_need_pin: boolean;
   upload_limits: { max_bytes: number; max_mb: number; types: string[] };
   rate_limits: { uploads_per_minute: number; applications_per_minute: number };
@@ -67,6 +68,14 @@ export interface ProfileSummary {
   label: string | null;
   documents: number;
   applications: number;
+  /** A public demo applicant (synthetic). Other profiles are private to their token. */
+  demo?: boolean;
+}
+
+/** Whether the issuing authority confirmed the document. This demo is not connected to any. */
+export interface IssuerCheck {
+  status: "not_connected" | "confirmed" | "not_found" | string;
+  message: string;
 }
 
 export interface ProfileDocument {
@@ -77,11 +86,15 @@ export interface ProfileDocument {
   image_quality: ImageQuality | null;
   extraction: { status: string | null; source: string | null; model: string | null; error: string | null };
   facts: Fact[];
+  /** The kept original image, for whoever may read the profile; null when it was not kept. */
+  image_url: string | null;
+  issuer_check: IssuerCheck;
 }
 
 export interface Profile {
   profile_id: string;
   label: string | null;
+  demo: boolean;
   documents: ProfileDocument[];
 }
 
@@ -102,6 +115,10 @@ export interface UploadResult {
   };
   facts: Fact[];
   other_facts_changed: { fact_id: number; field: string; from: string; to: string; reasons: string[] }[];
+  image_url: string | null;
+  issuer_check: IssuerCheck;
+  /** Returned once, when this upload created a private profile. */
+  profile_token: string | null;
 }
 
 export interface SchemeRule {

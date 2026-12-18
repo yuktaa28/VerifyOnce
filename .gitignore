@@ -11,6 +11,13 @@ __pycache__/
 *.env
 !.env.example
 
+# Uploaded document images (kept for officer review; synthetic only, never committed)
+data/uploads/
+
+# Generated evaluation set (scripts/make_eval_set.py rebuilds it) and its model-reading cache
+data/eval/
+data/eval-cache/
+
 # Databases (the demo database is rebuilt with scripts/demo_reset.py)
 *.db
 *.db-journal

@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -110,6 +111,22 @@ def use_cache_without_key() -> bool:
     return True
 
 
+def officer_pin_for_run() -> str | None:
+    """Officers must sign in. With no OFFICER_PIN (or DEMO_PIN) set, make one for this run.
+
+    Returns the new PIN so it can be shown in this window, or None when one was already set.
+    Never touches a PIN that is set, and never prints one it did not make.
+    """
+    from backend.config import load_env_file  # noqa: PLC0415
+
+    load_env_file()
+    if (os.environ.get("OFFICER_PIN") or os.environ.get("DEMO_PIN") or "").strip():
+        return None
+    pin = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
+    os.environ["OFFICER_PIN"] = pin
+    return pin
+
+
 def default_port() -> int:
     """The PORT environment variable (hosting platforms such as Render set it), else 8000."""
     value = os.environ.get("PORT", "").strip()
@@ -163,6 +180,8 @@ def main(argv: list[str] | None = None) -> int:
               "are read from data\\cache. Any other upload goes to officer review, marked as unread "
               "because no key is set.")
 
+    new_pin = officer_pin_for_run()
+
     import uvicorn  # noqa: PLC0415  (imported late so --help works without the venv)
 
     from backend.config import Settings  # noqa: PLC0415
@@ -180,7 +199,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Extraction: {settings.extraction_provider} / {settings.provider_model}, mode {mode}. "
           f"Provider key: {'set' if settings.provider_key_set else 'not set'}. "
           f"Public demo: {'on' if settings.public_demo else 'off'}. "
-          f"Demo PIN: {'set' if settings.demo_pin else 'not set'}.")
+          f"Officer PIN: {'made for this run' if new_pin else 'set'}.")
+    if new_pin:
+        print(f"Officer PIN for this run: {new_pin}  (officers sign in with it; set OFFICER_PIN to choose your own)")
     print(f"Client addresses: {proxy_note(forwarded_allow_ips)}.", flush=True)
     # Rate limits are per visitor address. uvicorn takes it from X-Forwarded-For only when the
     # request comes from a trusted proxy, using the rightmost address that is not a proxy.

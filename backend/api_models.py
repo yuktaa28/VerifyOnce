@@ -12,6 +12,11 @@ class ApplicationRequest(BaseModel):
     scheme_id: str
 
 
+class OfficerSignIn(BaseModel):
+    name: str = ""
+    pin: str = ""
+
+
 class EvidenceResolutionRequest(BaseModel):
     fact_id: int
     resolution: Literal["confirm", "reject"]

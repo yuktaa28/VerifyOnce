@@ -53,6 +53,8 @@ class Profile(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     label: Mapped[str | None] = mapped_column(String(200))
+    # SHA-256 of the profile's access token (backend.auth). None: a public demo applicant.
+    access_hash: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     documents: Mapped[list[Document]] = relationship(back_populates="profile", order_by="Document.id")

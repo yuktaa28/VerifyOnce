@@ -11,7 +11,7 @@ import re
 import pytest
 
 from backend.config import REPO_ROOT
-from test_site_smoke import browser, page, site_url  # noqa: F401  (shared fixtures)
+from test_site_smoke import browser, page, sign_in_officer, site_url  # noqa: F401  (shared fixtures)
 
 pytestmark = pytest.mark.e2e
 
@@ -182,7 +182,7 @@ def test_the_officer_console_stays_in_english(site_url, page, lang):  # noqa: F8
     check = expect()
     d = DICTS[lang]
     in_language(page, lang)
-    page.goto(site_url + "/console")
+    sign_in_officer(page, site_url)
     check(page.locator("[data-officer-english-note]")).to_have_text(d["i18n.officerEnglish"])
     check(page.get_by_role("heading", level=1)).to_have_text("Officer console")
     check(page.get_by_role("heading", name="Review queue")).to_be_visible()

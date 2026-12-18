@@ -235,8 +235,8 @@ def test_unexpected_server_errors_never_return_a_stack_trace(tmp_path):
 
     from backend.app import create_app
 
-    app = create_app(Settings(database_url=old_schema_database(tmp_path)))
-    with TestClient(app, raise_server_exceptions=False) as client:
+    app = create_app(Settings(database_url=old_schema_database(tmp_path), demo_pin="pin"))
+    with TestClient(app, raise_server_exceptions=False, headers={"X-Demo-Pin": "pin"}) as client:
         response = client.get("/officer/queue")  # reads decisions columns the old database lacks
     assert response.status_code == 500
     assert response.json() == {"detail": "Something went wrong on the server. Details are in the API window's log."}

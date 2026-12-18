@@ -191,6 +191,7 @@ def case_detail(session: Session, schemes: dict[str, Scheme], application_id: in
                 "document_type": doc.document_type,
                 "filename": doc.filename,
                 "source": doc.source,
+                "sha256": doc.sha256,
                 "image_quality": doc.image_quality,
                 "extraction": {"status": doc.extraction_status, "source": doc.extraction_source,
                                "model": doc.extraction_model, "error": doc.extraction_error},
@@ -432,13 +433,15 @@ def application_audit(session: Session, application_id: int) -> dict[str, Any]:
     }
 
 
-def list_profiles(session: Session) -> list[dict[str, Any]]:
-    profiles = session.scalars(
-        select(Profile).options(selectinload(Profile.documents), selectinload(Profile.applications)).order_by(Profile.id)
-    )
+def list_profiles(session: Session, *, include_private: bool = False) -> list[dict[str, Any]]:
+    """Profiles for the pickers: the public demo applicants, or every profile for an officer."""
+    query = select(Profile).options(selectinload(Profile.documents), selectinload(Profile.applications))
+    if not include_private:
+        query = query.where(Profile.access_hash.is_(None))
     return [
-        {"profile_id": p.id, "label": p.label, "documents": len(p.documents), "applications": len(p.applications)}
-        for p in profiles
+        {"profile_id": p.id, "label": p.label, "documents": len(p.documents), "applications": len(p.applications),
+         "demo": p.access_hash is None}
+        for p in session.scalars(query.order_by(Profile.id))
     ]
 
 

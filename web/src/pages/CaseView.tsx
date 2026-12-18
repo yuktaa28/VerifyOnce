@@ -32,7 +32,7 @@ export function CaseView() {
   const valid = Number.isInteger(id) && id > 0;
   const detail = useAsync<CaseDetail>(() => (valid ? api.caseDetail(id) : Promise.reject(new Error())), [id]);
   const audit = useAsync<Audit>(() => (valid ? api.audit(id) : Promise.reject(new Error())), [id]);
-  const [officerName, setOfficerName] = useOfficerName();
+  const officerName = useOfficerName();
   const [notice, setNotice] = useState<string | null>(null);
   const applicants = useApplicants();
 
@@ -154,6 +154,15 @@ export function CaseView() {
                   </Panel>
 
                   <Panel
+                    title="Original documents"
+                    id="originals"
+                    icon="image"
+                    description="The images the applicant uploaded. Compare them with what was read before you decide."
+                  >
+                    <OriginalDocuments documents={c.documents} />
+                  </Panel>
+
+                  <Panel
                     title="Evidence to resolve"
                     id="evidence"
                     icon="alert"
@@ -177,7 +186,14 @@ export function CaseView() {
                     ) : (
                       <div className="space-y-5">
                         {c.unresolved_flags.map((f) => (
-                          <ResolveFlag key={f.fact_id} caseId={c.application_id} fact={f} officer={officerName} onDone={(msg) => refresh(msg)} />
+                          <ResolveFlag
+                            key={f.fact_id}
+                            caseId={c.application_id}
+                            fact={f}
+                            officer={officerName}
+                            hasImage={!!c.documents.find((d) => d.document_id === f.document_id)?.image_url}
+                            onDone={(msg) => refresh(msg)}
+                          />
                         ))}
                       </div>
                     )}
@@ -203,7 +219,7 @@ export function CaseView() {
                 </div>
 
                 <div className="min-w-0 space-y-6">
-                  <OfficerIdentity name={officerName} onName={setOfficerName} stacked />
+                  <OfficerIdentity stacked />
                   <Panel title="Decide" id="decide" icon="scale" className="border-t-4 border-t-accent">
                     <DecideForm detail={c} officer={officerName} onDone={(msg) => refresh(msg)} />
                   </Panel>
@@ -214,6 +230,40 @@ export function CaseView() {
         </Loadable>
       </div>
     </>
+  );
+}
+
+/** The kept original image of every document on the profile, with the issuer status. */
+function OriginalDocuments({ documents }: { documents: CaseDetail["documents"] }) {
+  if (!documents.length) return <p className="text-muted">No documents are on file.</p>;
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {documents.map((d) => (
+        <li key={d.document_id} id={`original-${d.document_id}`} className="scroll-mt-20 rounded-md border border-line bg-canvas p-3">
+          <p className="font-semibold text-ink">{documentLabel(d.document_type)}</p>
+          {d.filename ? <p className="truncate text-sm text-muted">{d.filename}</p> : null}
+          {d.image_url ? (
+            <a href={d.image_url} target="_blank" rel="noopener" className="mt-2 block" aria-label={`Open the original ${documentLabel(d.document_type).toLowerCase()} at full size`}>
+              <img
+                src={d.image_url}
+                alt={`Original ${documentLabel(d.document_type).toLowerCase()} as uploaded`}
+                loading="lazy"
+                className="max-h-64 w-full rounded border border-line bg-surface object-contain"
+              />
+              <span className="mt-1 inline-flex items-center gap-1 text-sm font-semibold">
+                Open full size <Icon name="arrow" className="h-3.5 w-3.5" />
+              </span>
+            </a>
+          ) : (
+            <p className="mt-2 text-sm text-muted">The original image of this document was not kept.</p>
+          )}
+          <p className="mt-2 flex items-start gap-1.5 text-sm text-muted">
+            <Icon name="info" className="mt-0.5 h-3.5 w-3.5" />
+            <span>{d.issuer_check.message}</span>
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -307,7 +357,7 @@ function ReasonField({ id, value, onChange, error }: { id: string; value: string
 }
 
 function checkInputs(officer: string, reason: string): string | null {
-  if (!officer.trim()) return "Enter your officer name in Officer details first.";
+  if (!officer.trim()) return "Sign in as an officer first.";
   if (reason.trim().length < MIN_REASON) return `Type a reason of at least ${MIN_REASON} characters.`;
   return null;
 }
@@ -316,7 +366,19 @@ function ChoiceLabel({ checked, disabled, children }: { checked: boolean; disabl
   return <label className={cx("choice items-start", disabled ? "choice-off" : checked && "choice-on")}>{children}</label>;
 }
 
-function ResolveFlag({ caseId, fact, officer, onDone }: { caseId: number; fact: Fact; officer: string; onDone: (msg: string) => void }) {
+function ResolveFlag({
+  caseId,
+  fact,
+  officer,
+  hasImage,
+  onDone,
+}: {
+  caseId: number;
+  fact: Fact;
+  officer: string;
+  hasImage: boolean;
+  onDone: (msg: string) => void;
+}) {
   const [resolution, setResolution] = useState<"confirm" | "reject">("confirm");
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -344,7 +406,14 @@ function ResolveFlag({ caseId, fact, officer, onDone }: { caseId: number; fact: 
     <form onSubmit={submit} className="rounded-md border border-line border-l-[5px] border-l-warn-edge p-4" noValidate aria-label={`Resolve ${title}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-bold">{title}</h3>
-        <SourceBadge fact={fact} />
+        <span className="flex flex-wrap items-center gap-2">
+          {hasImage ? (
+            <a href={`#original-${fact.document_id}`} className="text-sm font-semibold">
+              See the original image
+            </a>
+          ) : null}
+          <SourceBadge fact={fact} />
+        </span>
       </div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-sm font-semibold text-muted">Value read</span>

@@ -29,6 +29,7 @@ pytestmark = pytest.mark.e2e
 
 DIST = REPO_ROOT / "web" / "dist"
 DEMO_NOTICE = "Synthetic data - demo only. Never upload real documents."
+OFFICER_PIN = "e2e-officer-pin"  # a test value for this test server only
 DEPARTMENT = "Department of Citizen Services (Demo)"
 PORTAL = "VerifyOnce Citizen Service Portal"
 HOME = "/"
@@ -63,7 +64,7 @@ def site_url(tmp_path_factory) -> Iterator[str]:
         pytest.skip("web/dist is not built: cd web; npm install; npm run build")
     tmp = tmp_path_factory.mktemp("site")
     settings = Settings(database_url=f"sqlite:///{(tmp / 'site.db').as_posix()}", cache_dir=tmp / "cache",
-                        web_dist_dir=DIST)
+                        web_dist_dir=DIST, uploads_dir=tmp / "uploads", demo_pin=OFFICER_PIN)
     app = create_app(settings)
     reset_demo(app.state.engine, app.state.schemes, with_applications=True,
                confidence_cutoff=settings.confidence_cutoff)
@@ -115,6 +116,15 @@ def expect():
     return playwright_expect
 
 
+def sign_in_officer(page, site_url: str, name: str = "Test Officer") -> None:
+    """Officer pages need a signed-in officer: sign in through the form, as an officer would."""
+    page.goto(site_url + "/console")
+    page.get_by_label("Officer name").fill(name)
+    page.get_by_label("Officer PIN").fill(OFFICER_PIN)
+    page.get_by_role("button", name="Sign in").click()
+    page.get_by_role("heading", name="Review queue").wait_for()
+
+
 def root_font_px(page) -> float:
     return float(page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)"))
 
@@ -125,6 +135,8 @@ def root_font_px(page) -> float:
 @pytest.mark.parametrize("path", list(PAGES))
 def test_every_page_has_the_portal_structure(site_url, page, path):
     check = expect()
+    if path.startswith("/console"):
+        sign_in_officer(page, site_url)
     page.goto(site_url + path)
     headings = page.locator("h1")
     check(headings).to_have_count(1)
@@ -173,6 +185,7 @@ def test_active_navigation_item_is_marked(site_url, page):
 def test_no_page_scrolls_sideways_on_a_phone(site_url, browser, width):
     context = browser.new_context(viewport={"width": width, "height": 800}, is_mobile=True)
     page = context.new_page()
+    sign_in_officer(page, site_url)
     too_wide = []
     for path in [*PAGES, "/citizen/apply?profile=seed-below-marks", "/console/case/2"]:
         page.goto(site_url + path)
@@ -280,6 +293,7 @@ def test_no_page_shows_a_raw_seed_profile_id(site_url, page):
     page.get_by_role("button", name="Apply for Merit Book Grant").click()
     page.get_by_role("heading", name="Result: Merit Book Grant").wait_for()
 
+    sign_in_officer(page, site_url)
     found = {}
     for path in [*PAGES, "/citizen?profile=seed-low-confidence", "/citizen/upload?profile=seed-low-confidence",
                  "/citizen/apply?profile=seed-below-marks", "/citizen/track?profile=seed-below-marks",
@@ -304,7 +318,7 @@ def test_profiles_are_shown_by_name_with_the_id_only_in_the_profile_id_row(site_
     page.get_by_role("combobox", name="Profile").select_option("seed-below-marks")
     check(page.get_by_text("Scenario: Rejection: marks below 60%")).to_be_visible()
 
-    page.goto(site_url + "/console")
+    sign_in_officer(page, site_url)
     check(page.get_by_role("rowheader", name="Kavya Nair (demo applicant)")).to_be_visible()
 
     page.goto(site_url + "/console/case/2")
@@ -317,6 +331,7 @@ def test_profiles_are_shown_by_name_with_the_id_only_in_the_profile_id_row(site_
 def test_dates_are_shown_in_indian_standard_time(site_url, page):
     import re
 
+    sign_in_officer(page, site_url)
     for path in ["/console", "/console/case/2"]:
         page.goto(site_url + path)
         page.get_by_text("API up, database ok").wait_for()
@@ -388,8 +403,7 @@ def test_on_a_phone_the_apply_button_is_on_screen_and_works(site_url, browser):
 
 def test_officer_resolves_the_name_mismatch_and_approves(site_url, page):
     check = expect()
-    page.goto(site_url + "/console")
-    page.get_by_label("Officer name").fill("Test Officer")
+    sign_in_officer(page, site_url, name="Test Officer")
     page.get_by_role("link", name="Open case 1, Ishan Rao").click()
     check(page.get_by_role("heading", level=1)).to_have_text("Case #1")
     check(page.get_by_role("heading", name="Case summary")).to_be_visible()
@@ -409,3 +423,55 @@ def test_officer_resolves_the_name_mismatch_and_approves(site_url, page):
     check(audit).to_contain_text("Final officer decision: approved")
     check(audit).to_contain_text("Test Officer (officer)")
     assert page.errors == []  # type: ignore[attr-defined]
+
+
+# --- Judges' feedback: originals kept, private profiles, officer sign-in ---------------------
+
+
+def test_the_officer_sees_the_original_document_images(site_url, page):
+    sign_in_officer(page, site_url)
+    page.get_by_role("link", name="Open case 1, Ishan Rao").click()
+    originals = page.get_by_role("region", name="Original documents")
+    images = originals.get_by_role("img")
+    expect()(images).to_have_count(3)
+    for i in range(3):
+        images.nth(i).scroll_into_view_if_needed()
+        expect()(images.nth(i)).to_have_js_property("complete", True)
+        assert images.nth(i).evaluate("img => img.naturalWidth") > 100
+    expect()(originals).to_contain_text("Not confirmed with the issuing authority")
+    assert page.errors == []  # type: ignore[attr-defined]
+
+
+def test_a_new_profile_stays_private_to_the_browser_that_created_it(site_url, browser):
+    check = expect()
+    url = site_url + "/citizen/upload?profile=e2e-private"
+    owner = browser.new_context(viewport={"width": 1280, "height": 900})
+    mine = owner.new_page()
+    mine.goto(url)
+    sample = mine.get_by_label("Or use a sample document")
+    sample.select_option(sample.locator("option", has_text="Marksheet · Arjun Mehta").get_attribute("value"))
+    mine.get_by_role("button", name="Upload and read").click()
+    check(mine.get_by_text("This profile is private")).to_be_visible()
+    mine.reload()
+    documents = mine.get_by_role("region", name="Documents on file")
+    check(documents.get_by_role("img", name="Original image of the Marksheet")).to_be_visible()
+    check(documents).to_contain_text("What \"checked\" means")
+    owner.close()
+
+    stranger = browser.new_context(viewport={"width": 1280, "height": 900})
+    theirs = stranger.new_page()
+    theirs.goto(url)
+    check(theirs.get_by_role("region", name="Documents on file")).to_contain_text("No documents on file yet")
+    picker = theirs.get_by_role("combobox", name="Profile")
+    check(picker.locator("option", has_text="e2e-private")).to_have_count(0)
+    stranger.close()
+
+
+def test_signing_out_locks_the_officer_console(site_url, page):
+    check = expect()
+    sign_in_officer(page, site_url)
+    page.get_by_role("button", name="Sign out").click()
+    check(page.get_by_role("heading", name="Officer sign-in")).to_be_visible()
+    page.goto(site_url + "/console/case/1")
+    check(page.get_by_role("heading", name="Officer sign-in")).to_be_visible()
+    check(page.get_by_text("Ishan Rao")).to_have_count(0)

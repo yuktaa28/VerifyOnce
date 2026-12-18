@@ -11,6 +11,8 @@ Each document carries exactly the fields extraction reads for its type.
 
 from __future__ import annotations
 
+import hashlib
+
 from dataclasses import dataclass
 from typing import Any
 
@@ -168,18 +170,21 @@ SEED_PROFILES: tuple[SeedProfile, ...] = (
 DOCUMENTS_DIR = REPO_ROOT / "data" / "documents"
 
 
-def _seed_image_quality(case_id: str, doc: SeedDocument) -> tuple[dict[str, Any], str | None, str | None]:
+def _seed_image_quality(case_id: str, doc: SeedDocument) -> tuple[dict[str, Any], str | None, str | None, str | None]:
     """Measure the generated image when it exists; otherwise fall back to the seed's quality label.
 
-    Returns (image_quality, filename, detail for the passed check).
+    Returns (image_quality, filename, detail for the passed check, image SHA-256). The hash
+    links the seed document to its sample image, so an officer can open the source image.
     """
     images = sorted((DOCUMENTS_DIR / case_id).glob(f"{doc.document_type}.*")) if DOCUMENTS_DIR.is_dir() else []
     images = [p for p in images if p.suffix.lower() in {".png", ".jpg", ".jpeg"}]
     if images:
-        quality = assess(images[0].read_bytes())
-        return {**quality.as_dict(), "source": "seed image"}, images[0].name, quality.describe()
+        content = images[0].read_bytes()
+        quality = assess(content)
+        return ({**quality.as_dict(), "source": "seed image"}, images[0].name, quality.describe(),
+                hashlib.sha256(content).hexdigest())
     ok = doc.quality == "clean"
-    return {"source": "seed label", "quality": doc.quality, "ok": ok}, None, "seed document marked clean"
+    return {"source": "seed label", "quality": doc.quality, "ok": ok}, None, "seed document marked clean", None
 
 
 def seed_database(session: Session, *, confidence_cutoff: float = DEFAULT_CONFIDENCE_CUTOFF) -> list[str]:
@@ -195,9 +200,9 @@ def seed_database(session: Session, *, confidence_cutoff: float = DEFAULT_CONFID
             continue
         profile = create_profile(session, seed.id, label=seed.label, actor=SEED_ACTOR)
         for doc in seed.documents:
-            image_quality, filename, detail = _seed_image_quality(seed.id, doc)
+            image_quality, filename, detail, sha = _seed_image_quality(seed.id, doc)
             document = add_document(session, profile, doc.document_type, actor=SEED_ACTOR, source="seed",
-                                    filename=filename, image_quality=image_quality)
+                                    filename=filename, sha256=sha, image_quality=image_quality)
             check = quality_check(image_quality["ok"], detail)
             for field, (raw, confidence) in doc.facts.items():
                 add_fact(session, document, field, raw, confidence, actor=SEED_ACTOR, extra_checks=[check])

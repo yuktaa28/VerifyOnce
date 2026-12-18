@@ -16,7 +16,7 @@ from backend.extraction import Extractor, GeminiProvider
 from backend.seed import FEE_WAIVER, SCHOLARSHIP, seed_database
 from backend.web_safety import (MAX_UPLOAD_BYTES, PNG_SIGNATURE, RateLimiter, UploadRejected, check_upload,
                                 pin_matches, trusted_proxies)
-from conftest import FakeGemini, faithful_reply, manifest_doc, sha256_of, upload
+from conftest import OFFICER_HEADERS, FakeGemini, faithful_reply, manifest_doc, sha256_of, upload
 
 TEST_PIN = "test-pin-4821"  # a test value for these tests only
 SAMPLE_PATH, SAMPLE_DOC = manifest_doc("seed-approve", "marksheet")
@@ -121,6 +121,9 @@ def test_rate_limiter_is_a_sliding_window_per_key():
 
 def test_uploads_are_rate_limited_per_ip_across_both_paths(settings, taught_fake):
     with make_client(settings, taught_fake, uploads_per_minute=2) as client:
+        # p1 becomes a private profile with the first upload; this client uploads to it again
+        # as an officer, so only the rate limit can refuse it.
+        client.headers.update(OFFICER_HEADERS)
         assert upload(client, "p1", SAMPLE_PATH, "marksheet").status_code == 201
         assert post_file(client, SAMPLE_PATH.read_bytes(), prefix="/api").status_code == 201
         limited = post_file(client, SAMPLE_PATH.read_bytes(), prefix="/api")
@@ -226,33 +229,37 @@ def test_public_demo_refuses_unknown_files_unless_the_pin_is_given(settings, tau
         assert allowed.json()["extraction"]["extraction_source"] == "live"
 
 
-def _flagged_fact(client: TestClient, application_id: int) -> int:
+def _flagged_fact(client: TestClient, application_id: int, headers: dict | None = None) -> int:
     """The misspelt name on the income certificate (rejecting it resolves the conflict)."""
-    case = client.get(f"/api/officer/cases/{application_id}").json()
+    case = client.get(f"/api/officer/cases/{application_id}", headers=headers).json()
     return next(f["fact_id"] for f in case["unresolved_flags"] if f["document_type"] == "income_certificate")
 
 
-def test_public_demo_officer_actions_need_the_pin_but_viewing_does_not(settings):
+def test_public_demo_officer_reads_and_actions_need_an_officer(settings):
+    """Viewing the queue or a case needs an officer too, not only the actions."""
     with make_client(settings, public_demo=True, demo_pin=TEST_PIN) as client:
         seed(client)
         app_id = client.post("/api/profiles/seed-name-mismatch/applications",
                              json={"scheme_id": SCHOLARSHIP}).json()["application_id"]
-        assert client.get("/api/officer/queue").status_code == 200
-        assert client.get(f"/api/officer/cases/{app_id}").status_code == 200
+        assert client.get("/api/officer/queue").status_code == 401
+        assert client.get(f"/api/officer/cases/{app_id}").status_code == 401
+        assert client.get("/officer/queue").status_code == 401  # the unprefixed path is guarded too
+        pin = {"X-Demo-Pin": TEST_PIN}
+        assert client.get(f"/api/officer/cases/{app_id}", headers=pin).status_code == 200
 
-        body = {"fact_id": _flagged_fact(client, app_id), "resolution": "reject",
+        body = {"fact_id": _flagged_fact(client, app_id, headers=pin), "resolution": "reject",
                 "reason": "Typo on the certificate", "officer": "Demo Officer"}
         url = f"/api/officer/cases/{app_id}/evidence"
         missing = client.post(url, json=body)
-        assert missing.status_code == 403 and "need the demo PIN" in missing.json()["detail"]
+        assert missing.status_code == 401 and "Sign in as an officer" in missing.json()["detail"]
         wrong = client.post(url, json=body, headers={"X-Demo-Pin": "1234"})
         assert wrong.status_code == 403 and "not correct" in wrong.json()["detail"]
         legacy = client.post(f"/officer/cases/{app_id}/evidence", json=body)
-        assert legacy.status_code == 403  # the unprefixed path is guarded too
-        assert client.post(url, json=body, headers={"X-Demo-Pin": TEST_PIN}).status_code == 201
+        assert legacy.status_code == 401  # the unprefixed path is guarded too
+        assert client.post(url, json=body, headers=pin).status_code == 201
 
         decision = {"action": "approve", "reason": "Typo resolved", "officer": "Demo Officer"}
-        assert client.post(f"/api/officer/cases/{app_id}/decision", json=decision).status_code == 403
+        assert client.post(f"/api/officer/cases/{app_id}/decision", json=decision).status_code == 401
         ok = client.post(f"/api/officer/cases/{app_id}/decision", json=decision, headers={"X-Demo-Pin": TEST_PIN})
         assert ok.status_code == 201 and ok.json()["verdict"] == "approve"
 

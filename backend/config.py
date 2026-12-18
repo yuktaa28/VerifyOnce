@@ -6,6 +6,7 @@ API keys are held here but never printed: they are excluded from repr().
 from __future__ import annotations
 
 import os
+import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from dotenv import load_dotenv
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DB_PATH = REPO_ROOT / "data" / "verifyonce.db"
 DEFAULT_CACHE_DIR = REPO_ROOT / "data" / "cache"
+DEFAULT_UPLOADS_DIR = REPO_ROOT / "data" / "uploads"
 # Models report coarse confidences (0.8, 0.9, 1.0), so 0.8 must not pass: the cutoff is 0.85.
 DEFAULT_CONFIDENCE_CUTOFF = 0.85
 DEFAULT_EXTRACTION_PROVIDER = "gemini"
@@ -71,9 +73,14 @@ class Settings:
     extraction_use_cache: bool = False
     cache_dir: Path = DEFAULT_CACHE_DIR
     explanations_enabled: bool = False
-    # Public website safety (Step 5). DEMO_PIN is never printed, logged or sent to a client.
+    # Public website safety (Step 5). The officer PIN (OFFICER_PIN, or the older DEMO_PIN) is
+    # never printed, logged or sent to a client. Officers sign in with it (backend.auth).
     public_demo: bool = False
     demo_pin: str | None = field(default=None, repr=False)
+    # Signs officer sessions. Random per process unless SESSION_SECRET is set (sessions then
+    # survive a restart). Never printed.
+    session_secret: str = field(default_factory=lambda: secrets.token_hex(32), repr=False)
+    uploads_dir: Path = DEFAULT_UPLOADS_DIR
     cors_origins: tuple[str, ...] = ()
     uploads_per_minute: int = DEFAULT_UPLOADS_PER_MINUTE
     applications_per_minute: int = DEFAULT_APPLICATIONS_PER_MINUTE
@@ -118,7 +125,9 @@ class Settings:
             extraction_use_cache=_flag(use_cache) if use_cache else public_demo,
             explanations_enabled=_flag(os.environ.get("EXPLANATIONS_ENABLED")),
             public_demo=public_demo,
-            demo_pin=(os.environ.get("DEMO_PIN") or "").strip() or None,
+            demo_pin=(os.environ.get("OFFICER_PIN") or os.environ.get("DEMO_PIN") or "").strip() or None,
+            session_secret=(os.environ.get("SESSION_SECRET") or "").strip() or secrets.token_hex(32),
+            uploads_dir=Path(os.environ.get("VERIFY_ONCE_UPLOADS") or DEFAULT_UPLOADS_DIR),
             cors_origins=_origins(os.environ.get("CORS_ORIGINS")),
             uploads_per_minute=_positive_int(os.environ.get("RATE_LIMIT_UPLOADS_PER_MINUTE"),
                                              DEFAULT_UPLOADS_PER_MINUTE),

@@ -6,7 +6,7 @@ VerifyOnce is a hackathon demonstration. Every person, document and scheme in th
 
 ## Secrets
 
-- API keys and the demo PIN are read from environment variables or a local `.env` file, which git ignores. Only `.env.example`, which holds variable names and safe defaults but no secrets, is committed.
+- API keys and the officer PIN are read from environment variables or a local `.env` file, which git ignores. Only `.env.example`, which holds variable names and safe defaults but no secrets, is committed.
 - `scripts/secrets_scan.py` checks the whole git history and the working tree for keys, tokens, `.env` files and the exact values in your `.env`. It prints file names and commit hashes only.
 - The repository needs no key to run: the demo documents' readings are committed in `data/cache/`.
 
@@ -21,4 +21,4 @@ You can expect an acknowledgement within a few days. As this is a demo, there ar
 
 ## Scope
 
-In scope: the FastAPI backend, the website in `web/`, and the scripts. Known limitations are listed in the README under "Limitations and responsible use". The main ones are that there is no authentication, rate limits are kept in memory, and officers are identified by a typed name.
+In scope: the FastAPI backend, the website in `web/`, and the scripts. Known limitations are listed in the README under "Limitations and responsible use". The main ones are that all officers share one officer PIN (a sign-in proves someone is an officer, not which one), citizen profiles are protected by a token kept in the browser with no account recovery, and rate limits are kept in memory.

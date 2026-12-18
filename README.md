@@ -1,6 +1,6 @@
 # VerifyOnce
 
-Citizens prove the same facts again and again: the same identity card, income certificate and marksheet for every scheme they apply to. VerifyOnce verifies those documents once and reuses the result for every scheme. A vision model (Gemini, on Google's free tier) reads the fields from each document image. Plain code then verifies or flags every field, rules written in YAML decide each application and cite the documents behind the decision, and an officer reviews only the uncertain cases and signs off every one of them. When a citizen is turned down for one scheme, the site suggests the others they may qualify for, and they can apply with the same verified documents, no re-upload.
+Citizens prove the same facts again and again: the same identity card, income certificate and marksheet for every scheme they apply to. VerifyOnce checks those documents once and reuses the result for every scheme. A vision model (Gemini, on Google's free tier) reads the fields from each document image. Plain code then checks or flags every field (it does **not** confirm documents with the authority that issued them; see [What "checked" means](#what-checked-means)), rules written in YAML decide each application and cite the documents behind the decision, and an officer reviews only the uncertain cases and signs off every one of them. When a citizen is turned down for one scheme, the site suggests the others they may qualify for, and they can apply with the same checked documents, no re-upload.
 
 Built for Homingo Hackathon Edition 01, Automation track, problem statement B2: AI for the government office. **All people, documents and schemes in this repo are fictional.**
 
@@ -19,15 +19,25 @@ Backup copy (Google Drive): https://drive.google.com/drive/folders/1YNNg6c8a5_8z
 
 *Ishan Rao's income certificate spells his name "Ishan Rau", so his case waits for an officer, with both values side by side and approval blocked until they are resolved.*
 
+## After judging: what changed
+
+The judges' feedback named three things to improve. Each is now addressed in the code, not only in the docs:
+
+| Feedback | What changed |
+|---|---|
+| Tested on only 3 synthetic marksheets; no comparison against manual work | `scripts/evaluate.py` runs every document through the real pipeline and compares each field with the value a careful clerk types from the image. It reports silent errors (wrong values that passed the checks) and compares officer workload with checking every field by hand. `scripts/make_eval_set.py` generates a larger set: 20 applicants, 60 documents, clean scans, tilted phone photos, faded copies and blurry scans, with planted name typos. Results: [docs/evaluation.md](docs/evaluation.md). |
+| Original uploaded documents are discarded, so officers can't see the source image | Every upload's original image is kept, stored by its SHA-256. The officer's case page has an **Original documents** panel, and each flagged field links to its image. Citizens see their own images. Images are served only to an officer or to the profile's owner, never cached by the browser. |
+| Unauthenticated reads of profiles and cases; demo officer PIN published; calls checks "verification" without checking with issuing authorities | Officers sign in (name and PIN) and get a signed, expiring, HttpOnly session. The queue, cases, evidence and decisions all need it, and the signed-in name is the one recorded. A new citizen profile is private: only the browser that created it holds its access token (the server stores only a hash). The PIN is no longer published. The site says "checked", not "verified", and every document shows that it was **not** confirmed with the issuing authority. |
+
 ## Live demo
 
 **[verifyonce.onrender.com](https://verifyonce.onrender.com)**
 
 - It runs on Render's free plan, which sleeps when nobody has used it for a while. The first load after that can take about a minute.
 - It runs on a free host with no API key: sample documents are answered from the cache, and the demo data resets whenever the host restarts.
-- Officer actions need the demo PIN: UDB29INX430MSL (this is a synthetic demo; the PIN will be rotated after judging).
+- The officer console needs an officer sign-in. The officer PIN is shared privately with the judges and is not published.
 
-It is deployed from [`render.yaml`](render.yaml): one free web service, no API key, with `DEMO_PIN` entered in the Render dashboard rather than stored in the repo.
+It is deployed from [`render.yaml`](render.yaml): one free web service, no API key, with the officer PIN (`DEMO_PIN` or `OFFICER_PIN`) entered in the Render dashboard rather than stored in the repo.
 
 ## Run it in 5 minutes without any API key
 
@@ -63,22 +73,22 @@ Open http://127.0.0.1:8000. If port 8000 is taken, add `--port 8080` to the last
 
 Then try the main flow (about a minute):
 
-1. **Check eligibility and apply** → *Profile* → **Arjun Mehta (demo applicant)** → **Apply** next to *State Student Scholarship*. The result is **Not eligible**: his marks, 52%, are below the 60% minimum.
+1. **Check eligibility and apply** → the **Arjun Mehta** card under *Demo applicants* → **Apply** on the *State Student Scholarship* card. The result is **Not eligible**: his marks, 52%, are below the 60% minimum.
 2. Click **Apply for Income-Based Fee Waiver** in the green *You may qualify for* box. **Approved**, with the same documents and no re-upload.
-3. **Officer console** → **Open** Ishan Rao's case. His income certificate spells his name differently, so the case waits for an officer.
-4. **Citizen services** → **Upload documents** → *Or start a new profile*: type `demo-judge`, **Start**. Under *Or use a sample document*, pick one, then **Upload and read**. Its fields come from the cache (badged `cache`) and are verified or flagged.
+3. **Officer console** → sign in with any officer name and the **officer PIN that `serve.py` printed** when it started → **Review** next to Ishan Rao. His income certificate spells his name differently (the differing letter is highlighted), so the case waits for an officer. The *Original documents* panel shows the three images the case was decided on.
+4. **Citizen services** → **Upload documents** → *Or start a new profile*: type `demo-judge`, **Start**. In the *Demo sample documents* box, pick one under *Or use a sample document*, then **Upload and read**. Its fields come from the cache (badged `cache`) and are checked or flagged. The new profile is private to your browser; the original image is shown beside its fields.
 5. Top bar → *Language* → **हिन्दी** or **मराठी**.
 
 [DEMO.md](DEMO.md) has the full click-through and the 3-minute demo script.
 
 ## How it works
 
-1. **Upload once.** A citizen uploads an identity card, an income certificate and a marksheet (PNG or JPG, at most 3 MB).
+1. **Upload once.** A citizen uploads an identity card, an income certificate and a marksheet (PNG or JPG, at most 3 MB). The original image is kept, so an officer can always see what was read.
 2. **Read.** Gemini reads each image into a fixed JSON schema. Every field gets a value (empty if unreadable, never guessed) and a confidence. Text inside a document is treated as data, never as instructions.
-3. **Verify.** Plain code checks every field: validators (dates, amounts, ranges), an image-quality check (sharpness and contrast, measured without a model), a comparison across documents (is the name the same on all three?) and a confidence cutoff. Each field ends up *verified* or *flagged*, with the reason.
+3. **Check.** Plain code checks every field: validators (dates, amounts, ranges), an image-quality check (sharpness and contrast, measured without a model), a comparison across documents (is the name the same on all three?) and a confidence cutoff. Each field ends up *checked* or *flagged*, with the reason. (In the code and the API this status is still called `verified`.)
 4. **Decide.** Rules in `schemes/*.yaml` decide each application. Evidence that cannot be trusted sends it to review; otherwise a failing rule rejects it and passing rules approve it. The model never decides.
 5. **Review.** An officer works only the review cases: resolves each flagged field with a typed reason, then approves, rejects or overrides. Every step goes into an append-only audit trail.
-6. **Reuse.** The verified profile is reused for every other scheme. A rejection comes with the schemes the citizen may still qualify for.
+6. **Reuse.** The checked profile is reused for every other scheme. A rejection comes with the schemes the citizen may still qualify for.
 
 More detail below: [How a document becomes facts](#how-a-document-becomes-facts), [How decisions are made](#how-decisions-are-made), [Officer rules](#officer-rules) and the [architecture diagram](#architecture).
 
@@ -87,13 +97,32 @@ More detail below: [How a document becomes facts](#how-a-document-becomes-facts)
 | Part | In the no-key demo | Where |
 |---|---|---|
 | Eligibility rules and verdicts | **Real.** Deterministic code evaluates every application as you submit it. | `schemes/*.yaml`, `backend/evaluator.py` |
-| Verification: validators, image quality, cross-document checks | **Real.** Runs on every upload. | `backend/verification.py`, `backend/image_quality.py` |
+| Checks: validators, image quality, cross-document checks | **Real.** Runs on every upload. | `backend/verification.py`, `backend/image_quality.py` |
+| Original document images | **Real.** Kept for every upload (`data/uploads/`, by SHA-256); seeded cases link to their sample images. | `backend/storage.py` |
+| Confirmation with the issuing authority | **Not connected.** Every document says so. A connector for an issuer's own service would plug in here. | `backend/issuer.py` |
 | Officer workflow and audit trail | **Real.** Stored in a local SQLite database. | `backend/officer.py` |
 | Reading the 16 synthetic sample documents | **Cached.** Real Gemini replies (`gemini-3.5-flash-lite`) recorded by `scripts/prime_cache.py`. An entry is used only if its values match the model's recorded reply. Badged `cache` on the site. | `data/cache/` |
 | Reading any other upload | **Live, with a key.** With no key, its fields are stored empty and flagged ("GEMINI_API_KEY is not set") and the document goes to officer review. | `backend/extraction.py` |
 | The five demo applicants and the two cases awaiting review | **Seeded.** `demo_reset.py` loads fixed values, so no model runs for them. Badged `seed fixture`. | `backend/seed.py` |
 | People, documents and schemes | **Fictional.** Synthetic, watermarked images. | `data/documents/` |
 | Decision explanations | **Rule tables and templates.** Generated explanations are off by default (`EXPLANATIONS_ENABLED=0`). | `backend/explanations.py` |
+
+## What "checked" means
+
+VerifyOnce reads a document and checks it for consistency: are the values well formed, is the image sharp enough, is the model confident, and do the documents agree with each other. That catches unreadable scans, typing slips and documents that contradict each other. It does **not** prove that a certificate is genuine: a well-made forgery with consistent values would pass. Only the authority that issued a document can confirm it, and this demo is not connected to any issuer. So the site says *checked*, never *verified*, and every document carries the line "Not confirmed with the issuing authority". The hook for a real issuer check is `backend/issuer.py`; its result is shown on every document and case.
+
+## Evaluation
+
+[docs/evaluation.md](docs/evaluation.md) is generated by `scripts/evaluate.py`. Every document goes through the real pipeline (image-quality check, model reading, checks) and each field is compared with the value a careful clerk types from the image. A wrong value that passed the checks is a **silent error**, the case that matters most.
+
+On the 16 demo documents (the committed readings of real Gemini runs): 52 of 53 fields read correctly, the one misread field was flagged, and there were **0 silent errors**. An officer looks at 7 flagged fields once, against 159 field checks by hand (53 fields for each of the 3 schemes). These are field counts: nobody was timed, so no time saving is claimed.
+
+The larger generated set (20 applicants, 60 documents: clean scans, tilted phone photos, faded copies, blurry scans, and planted one-letter name typos) needs a model key to read:
+```powershell
+.venv\Scripts\python.exe scripts\make_eval_set.py
+.venv\Scripts\python.exe scripts\evaluate.py --set eval
+```
+About 60 free-tier calls; readings are cached in `data/eval-cache/`, so a run stopped by a rate limit resumes. The report then shows both sets side by side. Limits: synthetic documents only, one model, one run per document.
 
 ## Languages
 
@@ -102,6 +131,8 @@ The citizen pages are available in English, Hindi (हिन्दी) and Marat
 ## Limitations and responsible use
 
 - **Synthetic data only.** Every person, document and scheme here is fictional. **Never upload real personal data or real identity documents.**
+- **Checked, not confirmed with the issuer.** VerifyOnce checks documents for consistency; it cannot tell a consistent forgery from a real certificate. See [What "checked" means](#what-checked-means).
+- **Evaluated on synthetic documents only.** See [Evaluation](#evaluation). Real phone photos and real certificates will differ.
 - **Human review for uncertain cases.** Missing, unreadable, low-confidence, blurry or conflicting evidence always goes to an officer. The system never rejects on evidence it does not trust.
 - **Deterministic rules decide eligibility.** The model only reads fields from documents. Rules in YAML files decide every verdict, and the optional explanations never change one.
 - **Officer sign-off ends every review case.** A case sent to review closes only with an officer's approve, reject or override, recorded with a typed reason in an append-only audit trail.
@@ -109,7 +140,7 @@ The citizen pages are available in English, Hindi (हिन्दी) and Marat
 - **Model confidence is not trusted on its own.** In testing, the model gave the same 0.8 to correct and incorrect readings of a blurry scan. Deterministic checks (validators, image quality, cross-document comparison) decide what is flagged.
 - **A free-tier model's availability and limits can change.** Models get overloaded (503), quotas run out (429), and models are retired or closed to new accounts. The app retries, then sends documents to review. Demo documents can be served from a cache of real runs.
 - **Hidden instructions in documents.** The prompt ignores them and the schema refuses extra fields. A model that obeyed an instruction while keeping to the schema would not be caught by the schema alone.
-- **No authentication.** Officer identity is a typed name; on a public demo, officer actions need a shared demo PIN. Rate limits are per server process and reset on restart. This is a demo, not a production system.
+- **Demo-grade authentication.** Officers sign in with their name and one shared officer PIN, so the PIN proves someone is an officer but not which one: a real deployment needs individual accounts (for example the department's single sign-on). Citizen profiles are protected by a token kept in the browser, with no account recovery: clearing the browser's storage loses access to a private profile. Rate limits are per server process and reset on restart. This is a demo, not a production system.
 
 ## Tests
 
@@ -157,9 +188,10 @@ Opt-in extras:
 
 The public website (React, served by the API itself) is styled as a government service portal: the "VerifyOnce Citizen Service Portal" of a fictional "Department of Citizen Services (Demo)", with an original shield seal (no real emblem, flag or department). It has a home page, citizen services (upload documents, apply for schemes, track applications), an officer console, How it works, Help, and accessibility, privacy, terms, contact and sitemap pages. Every page has text-size (A-, A, A+), high-contrast and language controls (English, हिन्दी, मराठी), a skip link and a breadcrumb trail. An older Streamlit UI is kept as a [legacy fallback](#legacy-streamlit-ui).
 
-- **Citizen:** pick or create a profile and upload an ID card, income certificate and marksheet once (drag and drop, PNG or JPG up to 3 MB, or one of the synthetic samples). Each field is shown with its confidence, its status (verified or flagged) and the plain reason for any flag.
-- **Apply:** apply for any scheme. The answer comes with a rule-by-rule table. If a scheme rejects you, the app suggests others you may qualify for, and you can apply with the same verified profile and no re-upload.
-- **Officer:** work a queue of cases awaiting review. See conflicts side by side (for example the name on the ID vs on the income certificate) and the image-quality measurements, resolve each flagged fact with a typed reason, then approve, reject or override. Every step lands in an append-only audit trail.
+- **Citizen:** pick a demo applicant (or start a new profile) and see a dashboard: documents on file, a checklist of what is checked or flagged, applications, and the next step. Upload an ID card, income certificate and marksheet once (drag and drop, PNG or JPG up to 3 MB, or one of the synthetic samples). Each field is shown with its confidence, its status (checked or flagged), the original image and the plain reason for any flag.
+- **Apply:** each scheme is a card that lists what it checks. The answer comes with a rule-by-rule table and what happens next. If a scheme rejects you, the app suggests others you may qualify for, and you can apply with the same checked profile and no re-upload.
+- **Track:** each application shows its progress (submitted, checked against the rules, officer review, decision), why it is waiting for an officer, what the citizen needs to do, and the full decision record and history.
+- **Officer:** work a queue of cases awaiting review, with summary counts, search by applicant, scheme or case number, and sorting. Each case opens with why it needs an officer. See conflicts side by side with the differing characters highlighted (for example the name on the ID vs on the income certificate) and the image-quality measurements, resolve each flagged fact with a typed reason, then approve, reject or override. Every step lands in an append-only audit trail.
 - **What decides:** rules in YAML files decide eligibility. The model only reads documents.
 
 ## Architecture
@@ -210,7 +242,7 @@ Options: `--port 8080`, `--host`, `--build` (always rebuild first), `--no-build`
 
 What you see on the site:
 
-- **Every page** shows a permanent "Synthetic data - demo only. Never upload real documents." notice bar and a "Demo environment" label. The footer has a System status line: API and database, model, live or cache-first extraction, thresholds, public demo on or off.
+- **Every page** shows a permanent "Synthetic data - demo only. Never upload real documents." notice bar and a "Demo environment" label. The footer has a System status line (API and database), with the model, live or cache-first extraction, thresholds and public demo on or off under *Technical details*.
 - **Languages:** citizen pages are available in English, Hindi and Marathi. The choice is saved in the browser and sets the page's `lang`. All strings live in `web/public/locales/{en,hi,mr}.json`; English is the reference and the fallback for any missing key. Verdict reasons, rule results and flags come from the backend in English: the site matches each sentence to a template in the same files (`msg.*` keys) and fills in the same values, or shows the English original if no template fits. Nothing is machine-translated at run time. The officer console, case histories, rule IDs, profile IDs and the `live`/`cache`/`seed fixture` badges stay in English. Noto Sans Devanagari (SIL Open Font License) is bundled. Proofreading table: [translations-review.md](translations-review.md), regenerated with `.venv\Scripts\python.exe scripts\translations_review.py`.
 - **Names and times:** applicants appear by the name on their documents, such as "Arjun Mehta (demo applicant)", with their scenario as a second line. The profile ID appears only in a case's *Profile ID* row and in the API. Times are shown in Indian Standard Time, such as "28 Nov 2026, 4:37 pm IST"; the API keeps ISO timestamps.
 - **Accessibility:** WCAG 2.1 AA contrast in both colour modes, landmarks, one h1 per page, labelled form controls with required markers, statuses as text plus icon, and layouts that work at 320 px and at 200% zoom. The font (Source Sans 3, SIL Open Font License) is bundled and served by the app itself.
@@ -219,7 +251,7 @@ What you see on the site:
 
 ## Legacy Streamlit UI
 
-**Legacy, kept only as a local fallback.** The Streamlit UI in `frontend/` came before the website. It has the citizen and officer pages but gets no new features, no translations and no portal design, and it sends no demo PIN, so run it with `PUBLIC_DEMO` off (the default). It is not installed by default. Install it once, then run the API and the UI in two windows:
+**Legacy, kept only as a local fallback.** The Streamlit UI in `frontend/` came before the website. It has the citizen and officer pages but gets no new features, no translations and no portal design. It is an officer tool: set `OFFICER_PIN` (in `.env` or the window) to the API's officer PIN, and it sends it with every request. It is not installed by default. Install it once, then run the API and the UI in two windows:
 ```powershell
 .venv\Scripts\python.exe -m pip install -r requirements-legacy.txt
 ```
@@ -236,15 +268,16 @@ Open http://localhost:8501. Only `serve.py` turns on the cache by itself: withou
 Everything is in memory and free: no external service.
 
 - **Uploads:** PNG or JPG only, checked from the file's content, at most 3 MB (413), with a plain message for anything else (422). Bodies over the limit are refused before they are read.
+- **Officer sign-in:** the queue, case pages, evidence, decisions and other people's document images need a signed-in officer. Signing in (`POST /officer/session` with a name and the officer PIN) sets a signed session cookie (HttpOnly, SameSite=Strict, 8 hours). The session secret is random per server start unless `SESSION_SECRET` is set, so a restart signs everyone out. API clients may send the PIN in `X-Demo-Pin` instead. With no officer PIN set, the officer console is off. `serve.py` makes a random PIN for the run when none is set, and prints it.
+- **Private citizen profiles:** a new profile gets a random access token, returned once and kept in the browser (`X-Profile-Token`); the server stores only its SHA-256. Without the token, the profile, its applications, audit history and images answer 404, and its ID cannot be taken over. The seeded demo applicants are public so visitors can try them.
 - **Rate limits per IP address:** 10 uploads and 30 applications per minute (`RATE_LIMIT_UPLOADS_PER_MINUTE`, `RATE_LIMIT_APPLICATIONS_PER_MINUTE`), then 429 with `Retry-After`. Wrong PIN guesses: 5 per minute.
 - **Behind a hosting proxy**, set `TRUSTED_PROXIES` (`render` on Render) so each visitor is limited on their own address. The address is then taken from `X-Forwarded-For`, but only for requests that come through those proxies, and only the entry the proxy added, so a visitor cannot pick an address. Without it, forwarded headers are ignored. `*` is refused.
 - **`PUBLIC_DEMO=1`:**
   - Extraction defaults to the cache (unless `EXTRACTION_USE_CACHE` is set).
-  - Uploads are accepted only for the synthetic samples whose readings are cached, so no model runs for unknown files, unless the visitor enters the demo PIN.
-  - Officer actions (resolve evidence, decide) need the demo PIN in the `X-Demo-Pin` header; viewing the queue and cases does not. With no `DEMO_PIN` set, officer actions are off.
-- **`DEMO_PIN`** comes only from the environment. It never appears in the site's code, in `/status` or in logs, and is compared in constant time. The site keeps it in the browser tab's session storage after the visitor types it.
+  - Uploads are accepted only for the synthetic samples whose readings are cached, so no model runs for unknown files, unless the visitor enters the officer PIN or is signed in as an officer.
+- **The officer PIN** (`OFFICER_PIN`, or `DEMO_PIN`) comes only from the environment. It is never written in the site's code, `/status` or logs, and is compared in constant time. If a visitor types it for an upload, the site keeps it in the browser tab's session storage.
 - **No stack traces** in any response. **CORS** is off: the site and API share one origin. `CORS_ORIGINS` adds specific origins only if ever needed. Pages carry a Content-Security-Policy (own scripts only) and refuse framing.
-- The legacy Streamlit UI sends no PIN, so run it with `PUBLIC_DEMO` off (the default).
+- **Original images** are served only to a signed-in officer or the profile's owner, with `Cache-Control: no-store`.
 
 ## Demo day
 
@@ -305,7 +338,7 @@ Review wins over reject on purpose: a rejection based on a misread document woul
 - **Approve** is blocked while flagged evidence is unresolved, and needs the suggested verdict to be approve.
 - **Override** and **reject** need a typed reason.
 - **Every officer decision** creates a new Decision and an AuditEvent linked to the original decision. Decisions are superseded, never edited.
-- **There is no login yet.** The officer name comes from the sidebar and is recorded as `officer:<name>`.
+- **Officers sign in.** The signed-in name is recorded as `officer:<name>`; a name typed in a request body is ignored while signed in. One PIN is shared by all officers (see [Limitations](#limitations-and-responsible-use)).
 
 ## Add a scheme
 
@@ -349,6 +382,8 @@ Off by default (`EXPLANATIONS_ENABLED=0`), so the demo makes no extra API calls.
 | `scripts\live_check.py` | Real extraction of the clean, blurry and (`--injection`) prompt-injection marksheets, or a whole case with `--profile <case>`. |
 | `scripts\run_seed_cases.py` | Every seed profile through both original schemes, expected vs actual. |
 | `scripts\make_documents.py` | Regenerates the synthetic document images and manifests. |
+| `scripts\make_eval_set.py` | Generates the evaluation set in `data/eval/` (20 applicants by default, four capture conditions, ground truth in each manifest). Same set every run. |
+| `scripts\evaluate.py` | Runs a document set through the real pipeline and compares every field with ground truth and with checking by hand. Writes `docs/evaluation.md`. `--set demo` (default, no key) or `--set eval` (needs a key). |
 | `scripts\translations_review.py` | Regenerates `translations-review.md`, the side-by-side table of every English, Hindi and Marathi string. |
 | `scripts\secrets_scan.py` | Checks every commit and the working tree for API keys, tokens, `.env` files and the exact values in your `.env`. Prints file names and commit hashes only. |
 | `python -m backend.image_quality` | Sharpness and contrast of every synthetic document. |
@@ -363,15 +398,17 @@ Every path below is served under `/api` (for example `GET /api/status`). The unp
 | `GET` | `/status` | Provider and model, live or cached extraction, whether a key is set (never the key), cutoff, explanations on or off, public-demo flags, upload limits (never the PIN) |
 | `GET` | `/demo-documents`, `/demo-documents/{case}/{file}` | The 16 synthetic sample documents, whether each has a cached reading, and the images |
 | `POST` | `/demo-pin` | Checks the `X-Demo-Pin` header (rate-limited) |
-| `GET` | `/profiles`, `/profiles/{id}` | Profiles; documents with image quality, extraction details and facts with checks and flag reasons |
-| `POST` | `/profiles/{id}/documents` | Multipart `document_type` and `file` (PNG or JPG, at most 3 MB). Extracts, validates, cross-checks; returns facts, statuses and `extraction_source`. Rate-limited. |
+| `POST`, `GET`, `DELETE` | `/officer/session` | Sign in (`{name, pin}`, rate-limited; sets the session cookie and returns a bearer token), who is signed in, sign out |
+| `GET` | `/profiles`, `/profiles/{id}` | Profiles (visitors see the demo profiles and their own; officers see all); documents with image quality, extraction details, `image_url`, `issuer_check`, and facts with checks and flag reasons. A private profile needs its `X-Profile-Token` or an officer. |
+| `POST` | `/profiles/{id}/documents` | Multipart `document_type` and `file` (PNG or JPG, at most 3 MB). Keeps the original, extracts, validates, cross-checks; returns facts, statuses, `extraction_source`, `image_url`, `issuer_check` and, for a new profile, its `profile_token` (only this once). Rate-limited. |
+| `GET` | `/documents/{id}/image` | The original image, for an officer or the profile's owner |
 | `POST` | `/profiles/{id}/applications` | `{"scheme_id": ...}`. New decision with rule outcomes, source facts, reasons and `possible_schemes`. Refused (409) while awaiting or after an officer decision. |
 | `GET` | `/profiles/{id}/applications` | The profile's applications with status and latest decision |
-| `GET` | `/officer/queue` | Applications with status (awaiting officer decision first) and the suggested verdict. `?verdict=` filters. |
-| `GET` | `/officer/cases/{id}` | Case detail: decision on record, suggestion, conflicts side by side, unresolved flags, image quality, approval blockers |
-| `POST` | `/officer/cases/{id}/evidence` | `{fact_id, resolution, reason, officer}`. Returns the new suggestion; records no decision. Needs the demo PIN when `PUBLIC_DEMO=1`. |
-| `POST` | `/officer/cases/{id}/decision` | `{action, verdict, reason, officer}`, where `action` is approve, reject or override. New officer decision. Needs the demo PIN when `PUBLIC_DEMO=1`. |
-| `GET` | `/applications/{id}/audit` | Plain-language audit history with actor and timestamp |
+| `GET` | `/officer/queue` | Signed-in officer only. Applications with status (awaiting officer decision first) and the suggested verdict. `?verdict=` filters. |
+| `GET` | `/officer/cases/{id}` | Signed-in officer only. Case detail: decision on record, suggestion, conflicts side by side, unresolved flags, image quality, approval blockers |
+| `POST` | `/officer/cases/{id}/evidence` | `{fact_id, resolution, reason, officer}`. Returns the new suggestion; records no decision. Signed-in officer only. |
+| `POST` | `/officer/cases/{id}/decision` | `{action, verdict, reason, officer}`, where `action` is approve, reject or override. New officer decision. Signed-in officer only. |
+| `GET` | `/applications/{id}/audit` | Plain-language audit history with actor and timestamp (an officer, or the profile's owner) |
 
 ## Seed cases and documents
 
@@ -400,8 +437,10 @@ Nothing needs configuring for the demo. To change a setting, use `.env` (copy it
 | `EXTRACTION_PROVIDER` | `gemini` | `anthropic` switches to Anthropic's paid API (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`) |
 | `VERIFY_ONCE_DB` | `data/verifyonce.db` | SQLite path or SQLAlchemy URL |
 | `VERIFY_ONCE_CONFIDENCE_CUTOFF` | `0.85` | Models report coarse confidences (0.8, 0.9, 1.0); a bare 0.8 does not pass |
-| `PUBLIC_DEMO` | `0` | `1` for a public website: cache by default, sample uploads only without the PIN, officer actions need the PIN |
-| `DEMO_PIN` | (none) | The demo PIN. Set it in the environment only; it is never shown |
+| `PUBLIC_DEMO` | `0` | `1` for a public website: cache by default, sample uploads only unless an officer |
+| `OFFICER_PIN` (or `DEMO_PIN`) | (none; `serve.py` makes one per run) | The officer PIN for signing in. Set it in the environment only; it is never shown |
+| `SESSION_SECRET` | random per start | Signs officer sessions. Set it to keep officers signed in across restarts |
+| `VERIFY_ONCE_UPLOADS` | `data/uploads` | Where original document images are kept |
 | `CORS_ORIGINS` | (none) | Comma-separated extra origins allowed to call the API. Empty means same origin only |
 | `RATE_LIMIT_UPLOADS_PER_MINUTE` | `10` | Per IP address |
 | `RATE_LIMIT_APPLICATIONS_PER_MINUTE` | `30` | Per IP address |

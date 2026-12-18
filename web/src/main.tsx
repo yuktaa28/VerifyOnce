@@ -13,7 +13,7 @@ import "@fontsource/noto-sans-devanagari/devanagari-700.css";
 import "./index.css";
 import { ApplicantsProvider } from "./components/applicants";
 import { Layout } from "./components/Layout";
-import { OfficerScope } from "./components/officer";
+import { OfficerScope, OfficerSessionProvider } from "./components/officer";
 import { SystemProvider } from "./components/status";
 import { I18nProvider } from "./i18n";
 import { applySavedPrefs } from "./prefs";
@@ -32,6 +32,7 @@ createRoot(document.getElementById("root")!).render(
     <I18nProvider>
       <SystemProvider>
         <ApplicantsProvider>
+          <OfficerSessionProvider>
           <BrowserRouter>
             <Routes>
               <Route element={<Layout />}>
@@ -53,6 +54,7 @@ createRoot(document.getElementById("root")!).render(
               </Route>
             </Routes>
           </BrowserRouter>
+          </OfficerSessionProvider>
         </ApplicantsProvider>
       </SystemProvider>
     </I18nProvider>
